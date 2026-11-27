@@ -300,7 +300,7 @@ green-slice/
 
 **第一周：引擎和写法。** 写清方法论文档与回执格式；完成 CLI 的 `detect` / `verify` / `receipt`；用若干假仓库做自测。详见 [docs/week-1.md](docs/week-1.md)。
 
-**第二周：装进日常工具。** 完成 `init`、可选 Git hook，以及 Cursor 插件（Skill、规则、MCP）；让模型在准备结束时必须调用验收工具，并在提交前能被 Git hook 拦住。
+**第二周：装进日常工具。** 开工前先核查复测 issue [#2](https://github.com/jinchezuo/green-slice/issues/2)，问题 1 和问题 2 先于 `init`。然后完成 `init`、可选 Git hook，以及 Cursor 插件（Skill、规则、MCP）；让模型在准备结束时必须调用验收工具，并在提交前能被 Git hook 拦住。详见 [docs/week-1.md](docs/week-1.md) 的「复测账」。
 
 **第三周：用真项目打磨。** 在自己的真实 Node / Python 仓库里跑，专门处理命令探测错误、单文件测试缩窄失败、超时，以及 Git hook 误拦或漏拦。补齐失败时的说明质量。
 

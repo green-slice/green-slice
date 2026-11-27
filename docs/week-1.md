@@ -117,5 +117,15 @@ go test ./...
 - 没有 lockfile 时不会把 Node 脚本猜成 `npm test`。
 - `detect` 会重写 `.green-slice.yml`，不保留原来的注释。
 - schema 里的 `language_unsupported` 和 `user_skipped` 第一周不会写出。空目录且没有手写 `test` 时用 `detect_failed`；语言能识别但没有命令时用 `no_test_command`。
-- 超时后杀掉进程组的行为在 Linux 上由测试钉住。MacBook Air 上是否在超时限制内结束，需要在你的机器上再跑一次 `go test ./...`。
+- 超时后杀掉进程组的行为已在 Linux 测试和 MacBook 复测里通过。
 - 没有做 Cursor 插件、Git hook，也没有对真实大仓库做全量测试。
+
+### 复测账
+
+MacBook 复测确认第一周完成标准已经达到。复测里新发现的问题记在 [#2](https://github.com/jinchezuo/green-slice/issues/2)。后续任何工作开工前先读这张 issue，并按下面的顺序核查，不要直接开始第二周功能：
+
+1. 先修问题 1 和问题 2。`--files` 在探测不到默认命令时会覆盖手写 `test`；缩窄后的 `npx jest` / `npx vitest run` 可能联网安装。
+2. 接着处理问题 3 和问题 4。`TestRunSuccess` 的 1 秒超时在本机首跑偶发失败；命令不经 shell，不支持 `&&`、管道、环境变量前缀和 glob，这一点还没写进 README。
+3. issue 里的其余记录项（参数吞值、`--files` 与 `files_changed`、许可和模块路径、并发写 `.tmp`、缺二进制时的 `detect_failed`）先核对是否仍成立，再决定改不改。
+
+这张账在问题 1 和问题 2 修完并补上回归测试之前，视为未结。
