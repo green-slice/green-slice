@@ -1,0 +1,285 @@
+# green-slice（小步验收）
+
+给正在用 Cursor 写项目的程序员用的一套短方法论，加上可安装的 Skill 和 Cursor 插件。
+
+它要解决的不是「让模型多写一段代码」，而是减少返工：一次只推进一小步，并且必须用项目里真实存在的测试和检查命令验收。Skill 和规则负责让模型按这个节奏工作；Cursor 插件通过 MCP 调用同一个命令行工具做验收；可选的 Git hook 在提交前再挡一层。所有入口共用同一个 CLI，回执格式也只有这一种。本项目不提供 Claude Code 或 Codex 的专用集成。
+
+默认全程本机，只处理当前仓库，代码不会被上传。一个人在 MacBook Air M5 上可以做完第一版。
+
+## 为什么做
+
+大多数程序员用 AI 时，时间并不花在敲代码上，而是花在这几件事里：
+
+- 反复叮嘱「不要改范围以外的文件」「用我们项目自己的测试命令」
+- 看着模型一次改了十几处，方向偏了再整团回退
+- 模型宣称做完，实际没跑测试，或者臆造了仓库里不存在的脚本
+- 失败之后不修这一步，又继续往上堆新改动
+
+对话里的提醒很容易被忘掉。green-slice 把「小步验收」做成可安装、可重复、机器能检查的流程。模型可以忽略一段提示词，但不应该能绕过验收命令、回执，以及可选的 Git hook。
+
+## 它不是什么
+
+- 不是又一个「讲解这个仓库该怎么跑、该先看哪些文件」的助手，那件事现在问 AI 就能做。
+- 不是大而全的智能体框架，也不试图取代 [obra/superpowers](https://github.com/obra/superpowers) 这类通用技能包。它只把一件事做死：分片，然后验收。
+- 不是云服务，没有账号，也不收集项目代码。
+- 不是会自动改业务逻辑的代码生成器。它只约束节奏、发现该跑什么命令、跑完后出具回执。
+
+## 方法论：小步验收
+
+核心只有一句话：**一次只做一小步，没验收就不算做完。**
+
+### 工作循环
+
+1. **说清这一步要达成的结果。** 只允许一个用户能看懂的意图，例如「给登录接口加上限流」，而不是「顺便重构整个认证模块」。
+2. **写出不超过三行的计划。** 包括准备看哪些已有代码、可能改哪些文件、准备跑哪类检查。计划不是长方案。
+3. **先读，再写。** 先看仓库里已有的实现、脚本和测试，再动手。禁止臆造 `package.json` 或 Makefile 里不存在的命令。
+4. **只改这一步需要的文件。** 发现范围外的问题，记下来，留给下一步，不在这一步里顺手修。
+5. **用项目里的真实命令验收。** 由 green-slice 从清单文件里探测，而不是由模型临时编一条。
+6. **通过才算做完。** 出具一张回执：改了哪些文件、跑了什么、结果如何。
+7. **失败就停在这一步。** 带着日志只修当前这一步，不允许扩大范围。超时或没有可用测试时，回执标记为「未验证」，不能伪装成通过。
+
+### 什么算「一小步」
+
+一小步必须同时满足：
+
+- 只有一个意图，可以用一句普通话说完
+- 改动集中，通常是少数相关文件，而不是一次扫过整个仓库
+- 有办法验收：至少能跑到相关测试、类型检查或项目里已有的检查脚本；如果完全没有，必须在回执里标明「未验证」，而不是跳过这一项
+
+下面这些不应该放进同一小步：重构加新功能、改接口加改无关文档风格、修一个 bug 再「顺便」升级依赖。
+
+### 什么算「做完」
+
+只有下面两种情况可以宣布这一小步结束：
+
+- 回执结果为 `pass`：探测到的验收命令都成功结束
+- 回执结果为 `unverified`，并且已经明确告诉使用者原因（例如没有测试命令、命令超时、该语言暂不支持）
+
+结果为 `fail` 时，这一步没有做完。
+
+## 日常怎么用
+
+在已经安装好的项目里，典型过程是这样的：
+
+1. 你在 Cursor 里提出一个具体改动。
+2. 模型按 Skill 只规划一小步，并开始改代码。
+3. 它准备结束时，必须通过插件提供的 MCP 工具运行 `green-slice verify`（也可以在项目根目录直接跑这条命令）。
+4. 你看到一张回执。通过就可以进入下一步，或自己提交；失败则只修这一步。
+5. 可选打开 Git hook：在 `pass` 之前拒绝提交，避免「没验收就交进去」。
+
+第一次在某个仓库使用时，先在项目根目录运行：
+
+```bash
+green-slice detect
+```
+
+它会打印探测到的包管理器、测试命令和检查命令，并写出本地配置（默认是 `.green-slice.yml`）。探测结果不对时，你可以改这个配置，而不是改模型的提示词。`verify` 只运行配置里允许的命令，不会自己发明新命令。
+
+## 系统结构
+
+两个日常入口，一个引擎。
+
+```text
+Cursor 插件（Skill + 规则 + MCP）     可选 Git hook（pre-commit）
+                 \                       /
+                  \                     /
+                    核心 CLI：green-slice
+               detect / verify / receipt
+                            |
+                   回执 JSON（唯一格式）
+```
+
+### 核心 CLI
+
+这是第一周就要做出来的部分，也是后面所有入口的依赖。模型、插件和 Git hook 都不自己跑测试，一律调用 CLI。建议的子命令：
+
+| 命令 | 作用 |
+| --- | --- |
+| `green-slice detect` | 探测当前仓库的安装与验收命令，生成或更新配置 |
+| `green-slice verify` | 对当前工作区或指定文件跑验收，写出回执 |
+| `green-slice receipt` | 打印最近一次回执 |
+| `green-slice init` | 安装可选 Git hook，以及 Cursor 插件所需的本地说明 |
+
+`verify` 应支持：
+
+- `--files`：只针对某些文件选择更贴近的测试（能缩小就缩小，不能缩小就跑项目默认测试）
+- `--timeout`：单条命令超时时间，默认建议 60 秒，避免在无风扇的笔记本上长时间占满机器
+- `--json`：把回执打到标准输出，方便 Git hook 和 MCP 读取
+- `--allow-unverified`：在没有可用测试时以 `unverified` 结束，而不是假装 `pass`
+
+实现语言建议用 Go 或 Rust，方便发布单一可执行文件，也方便在 hook 里直接调用。第一版用哪一种都可以，选定后不要混用。
+
+### Skill
+
+Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify`、失败后如何收束范围。它不能代替验收。没有 Git hook 或 MCP 时，Skill 仍然有用，但约束会变弱，说明里必须写清楚这一点。
+
+草案见 [`skills/green-slice/SKILL.md`](skills/green-slice/SKILL.md)。
+
+### Cursor 插件
+
+按官方 [cursor/plugins](https://github.com/cursor/plugins) 的结构发布：目录内含 `.cursor-plugin/plugin.json`，以及 `skills/`、`rules/`。需要时再加 `mcp.json`，用 MCP 把 `detect`、`verify`、`receipt` 暴露给 Agent。可用官方的 `create-plugin` 做脚手架。
+
+这里要说清楚能力边界：Cursor 官方插件目前主要是 Skill、规则和 MCP，并不是一套已经公开、可以拦截「Agent 结束回合」的钩子。所以在 Cursor 里，约束来自「规则要求必须调用 MCP 验收工具」加上 CLI 本身，不要虚构尚未文档化的 Stop 事件。模型仍可能忽略规则；第一版里真正能在提交前挡住未验收改动的，是可选的 Git hook。
+
+本项目面向 Cursor，不为 Claude Code 或 Codex 提供专用 hook、插件或安装器。CLI 本身可以在终端里单独使用，但不为那些工具做适配。
+
+### 可选 Git hook
+
+`pre-commit` 读取最近一张回执：若工作区还有未提交改动，且回执缺失、已过期或结果为 `fail`，则拒绝提交。这是和具体 AI 工具无关的最后一道门，默认关闭，由 `green-slice init` 按询问安装。
+
+## 回执格式
+
+回执是整个系统的唯一事实来源。建议同时写到项目内的 `.green-slice/receipt.json`（可加入 `.gitignore`）以及标准输出。字段如下。
+
+```json
+{
+  "schema_version": 1,
+  "slice": "给登录接口加上限流",
+  "repo_root": "/path/to/repo",
+  "created_at": "2026-11-27T16:00:00+08:00",
+  "git_head": "abc1234",
+  "files_changed": [
+    { "path": "src/auth/login.ts", "action": "modified" },
+    { "path": "src/auth/login.test.ts", "action": "modified" }
+  ],
+  "commands": [
+    {
+      "cmd": "npm test -- src/auth/login.test.ts",
+      "cwd": ".",
+      "exit_code": 0,
+      "duration_ms": 4200,
+      "timed_out": false
+    }
+  ],
+  "result": "pass",
+  "unverified_reason": null,
+  "notes": []
+}
+```
+
+`result` 只允许三个值：`pass`、`fail`、`unverified`。
+
+`unverified_reason` 建议使用固定取值，例如：`no_test_command`、`timeout`、`language_unsupported`、`detect_failed`、`user_skipped`。
+
+完整 JSON Schema 见 [`schemas/receipt.schema.json`](schemas/receipt.schema.json)。字段确定后，第一版不要随意改名；若要扩展，增加 `schema_version`。
+
+## 命令探测规则
+
+探测必须可预期，并把结果写进 `.green-slice.yml`，允许人工覆盖。第一版只做 Node 和 Python，规则如下。
+
+**共同规则**
+
+- 只从仓库已有文件读取，不访问网络去「猜」生态。
+- 同时发现多种命令时，写入候选清单，默认选更窄、更常见的一条，并在 `detect` 输出里列出其余选项。
+- 使用者在配置里写死的 `test` 和 `lint` 永远优先于自动探测。
+- 不自动运行安装或全量构建。需要安装依赖时，只在回执 `notes` 里提示，由使用者或模型显式执行。
+
+**Node**
+
+- 通过 `package-lock.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` / `bun.lockb` 判断包管理器；都没有则记录为未知，不臆造。
+- 读取 `package.json` 的 `scripts`。测试命令优先级：`test`、`test:unit`、`test:ci`。检查命令优先级：`lint`、`typecheck`、`types`。
+- 若存在针对单文件的惯用写法（如 `npx vitest run <file>` 或 `npx jest <file>`），`verify --files` 可以改用窄命令；不确定时退回默认 `test` 脚本。
+- 不用全局安装的、仓库未声明的测试运行器。
+
+**Python**
+
+- 读取 `pyproject.toml`、`pytest.ini`、`setup.cfg`、`tox.ini`。
+- 若配置或依赖里能看到 pytest，默认 `pytest`；`verify --files` 可以把文件路径传给 pytest。
+- 若 `pyproject.toml` 的 scripts 或 Makefile 里已有 `test` / `lint` / `check`，优先用项目自己的入口。
+- 识别 `uv.lock`、`poetry.lock`、`Pipfile.lock` 只为了在回执里注明环境，不自动执行 `poetry install`。
+
+**Makefile（两种语言都可以附加）**
+
+- 若存在 `test`、`check`、`lint` 目标，列入候选。只有在 Node / Python 自己的脚本缺失时，才把 Makefile 作为默认。
+
+探测失败时，`verify` 的结果是 `unverified`，原因是 `detect_failed` 或 `no_test_command`，不得返回 `pass`。
+
+## 失败、超时与机器限制
+
+面向一人开发、在 MacBook Air 这类无风扇机器上日常使用，必须把「跑得完」放在「跑得全」前面。
+
+- 单条命令默认超时 60 秒，超时记为 `unverified`（`timeout`），并杀掉子进程，不要让风扇因为一次验收而持续高转。
+- 不跑全量构建、Docker 镜像构建或整仓编译，除非使用者在配置里显式允许。
+- 标准输出和错误输出要截断后写入旁路日志，回执本身只保留命令、退出码和耗时，避免文件暴涨。
+- Git hook 和 MCP 调用都必须设置超时，失败信息必须具体到「哪一条命令、退出码是多少」。
+
+## 隐私与安全
+
+- 默认不联网。除使用者自己安装 CLI 或更新插件外，运行 `detect` / `verify` 不向外部发送代码、路径或回执。
+- 只读取当前仓库里与探测和验收有关的文件，以及 git 工作区状态。不读浏览器、邮件、聊天或相册。
+- 回执写在本地。`.green-slice/` 应默认被 git 忽略，避免把本机绝对路径提交上去。
+- 不把密钥、`.env` 内容写入回执。
+- 不在沙箱外执行探测到的「安装」或「发布」脚本。验收命令白名单以配置为准。
+
+## 第一版范围
+
+要做：
+
+- 核心 CLI：`detect`、`verify`、`receipt`、`init`
+- 回执 schema 与示例
+- Skill（`SKILL.md`）
+- Cursor 插件包装：Skill、规则、MCP 调用 CLI
+- 可选 `pre-commit`
+- Node 和 Python 的命令探测
+- 中文说明和一段「有它 / 没它」的演示
+
+不做（第一版明确砍掉）：
+
+- 云服务、账号、遥测、把代码送到远程模型做验收
+- 自动拆分提交、自动改业务代码、自动补全测试（可以提示「缺少测试」，但不要替项目发明测试体系）
+- 在 Cursor 里假设存在未公开的「拦截 Agent 结束」API
+- 为 Claude Code 或 Codex 提供专用 hook、插件或安装器
+- 默认启用本机大模型。需要给这一步起短标题时，可以后补可选的本机模型，第一版由使用者或对话里的模型提供一句描述即可
+- 除 Node、Python 之外的语言（Rust、Go 等放到第一版之后，探测接口先留扩展点）
+- 无超时的全量 CI 替代方案
+
+## 建议的仓库结构
+
+```text
+green-slice/
+├── README.md
+├── LICENSE
+├── schemas/
+│   └── receipt.schema.json
+├── skills/
+│   └── green-slice/
+│       └── SKILL.md
+├── docs/
+│   └── week-1.md
+├── cmd/                      # CLI 入口（按所选语言调整）
+├── hooks/
+│   └── pre-commit
+├── cursor-plugin/
+│   ├── .cursor-plugin/
+│   │   └── plugin.json
+│   ├── skills/
+│   ├── rules/
+│   └── mcp.json
+├── testdata/                 # 假的 Node / Python 仓库，用于探测和验收自测
+└── .green-slice.yml.example
+```
+
+## 四周计划
+
+**第一周：引擎和写法。** 写清方法论文档与回执格式；完成 CLI 的 `detect` / `verify` / `receipt`；用若干假仓库做自测。详见 [docs/week-1.md](docs/week-1.md)。
+
+**第二周：装进日常工具。** 完成 `init`、可选 Git hook，以及 Cursor 插件（Skill、规则、MCP）；让模型在准备结束时必须调用验收工具，并在提交前能被 Git hook 拦住。
+
+**第三周：用真项目打磨。** 在自己的真实 Node / Python 仓库里跑，专门处理命令探测错误、单文件测试缩窄失败、超时，以及 Git hook 误拦或漏拦。补齐失败时的说明质量。
+
+**第四周：让别人装得上。** 发布安装方式（源码编译或预编译二进制）、README 里的对比演示，以及最少三个公开示例。演示应能在一两分钟内看完：没有验收时模型提前说「做完了」，有 green-slice 时会停下并跑测试。
+
+## 怎样算真正提高了效率
+
+不要用「生成了多少行代码」衡量。第一版可用下面这些信号判断它是否有用：
+
+- 模型更少一次改出与当前意图无关的大范围文件
+- 「声称做完但测试其实是红的」这种情况明显变少
+- 失败后下一轮是在修同一小步，而不是又开一个新功能
+- 使用者很少再手动输入「请跑一下测试再结束」
+
+第三周开始，应在自己的项目里留下若干次回执和简短笔记，作为演示素材，而不是事后编造效果。
+
+## 许可
+
+建议使用 MIT，与常见的 Cursor 插件和命令行工具一致。

@@ -1,0 +1,9 @@
+# 复制为项目根目录的 .green-slice.yml 后按需修改。
+# 手写字段优先于 detect 的自动探测结果。
+
+test: npm test
+lint: npm run lint
+timeout_seconds: 60
+# 不为通过而自动安装依赖，也不跑全量构建。
+allow_install: false
+allow_full_build: false

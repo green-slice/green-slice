@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/green-slice/green-slice/schemas/receipt.schema.json",
+  "title": "green-slice receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "slice",
+    "repo_root",
+    "created_at",
+    "files_changed",
+    "commands",
+    "result"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "slice": {
+      "type": "string",
+      "minLength": 1,
+      "description": "这一小步的一句意图。"
+    },
+    "repo_root": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ISO 8601 时间，含时区。"
+    },
+    "git_head": {
+      "type": ["string", "null"]
+    },
+    "files_changed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "action"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "action": {
+            "type": "string",
+            "enum": ["added", "modified", "deleted", "renamed"]
+          }
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cmd", "cwd", "exit_code", "duration_ms", "timed_out"],
+        "properties": {
+          "cmd": { "type": "string", "minLength": 1 },
+          "cwd": { "type": "string", "minLength": 1 },
+          "exit_code": { "type": ["integer", "null"] },
+          "duration_ms": { "type": "integer", "minimum": 0 },
+          "timed_out": { "type": "boolean" }
+        }
+      }
+    },
+    "result": {
+      "type": "string",
+      "enum": ["pass", "fail", "unverified"]
+    },
+    "unverified_reason": {
+      "type": ["string", "null"],
+      "enum": [
+        "no_test_command",
+        "timeout",
+        "language_unsupported",
+        "detect_failed",
+        "user_skipped",
+        null
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
