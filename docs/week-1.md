@@ -86,3 +86,36 @@
 ## 建议顺序
 
 先冻结格式，再做 CLI 骨架，再做 `detect`，再做 `verify`，最后用 testdata 把行为钉死。不要先写 hook。探测规则如果拿不准，选更保守的分支：宁可不缩窄、标 `unverified`，也不要臆造命令或把失败报成 `pass`。
+
+## 完成记录
+
+CLI 用 Go 实现，模块路径是 `github.com/green-slice/green-slice`。
+
+编译和测试：
+
+```bash
+go build -o green-slice ./cmd/green-slice
+go test ./...
+```
+
+`go test ./...` 会编译二进制，对 `testdata/node-pass`、`testdata/node-fail`、`testdata/python-pass`、`testdata/python-empty` 做集成测试，并用 `schemas/receipt.schema.json` 校验 `verify --json`。超时用例在临时目录里跑，断言子进程已被杀掉。
+
+### 冻结接口
+
+第二周的 MCP 和 Git hook 只依赖这些，不要改名：
+
+- 配置：仓库根目录 `.green-slice.yml`。手写的 `test` / `lint` 优先；`detect --force` 才重建这两项和 `detected`。`timeout_seconds`、`allow_install`、`allow_full_build` 重复探测时保留。
+- 回执：`.green-slice/receipt.json`。截断日志：`.green-slice/logs/latest.log`，不进回执。
+- `verify --json` 的字段就是 schema 里的那一组：`schema_version`、`slice`、`repo_root`、`created_at`、`git_head`、`files_changed`、`commands`（`cmd`、`cwd`、`exit_code`、`duration_ms`、`timed_out`）、`result`、`unverified_reason`、`notes`。
+- 退出码：`0` 是 `pass`，或带了 `--allow-unverified` 的 `unverified`；`1` 是 `fail`；`2` 是用法错误、内部错误，或未经允许的 `unverified`。
+- `verify` 必填 `--slice`。第一周只跑 `test`，不跑 `lint`。
+- `init` 仍是未实现：打印「第二周实现」，退出码 `2`。
+
+### 已知偏差
+
+- 单文件缩窄只在命令恰好是 `pytest` 时追加路径。仓库声明了 jest 或 vitest，且 `test` 没有被改成另一条手写命令时，才改用 `npx jest` 或 `npx vitest run`。`pytest -q` 这种带参数的命令不缩窄，退回默认命令并写进 `notes`。
+- 没有 lockfile 时不会把 Node 脚本猜成 `npm test`。
+- `detect` 会重写 `.green-slice.yml`，不保留原来的注释。
+- schema 里的 `language_unsupported` 和 `user_skipped` 第一周不会写出。空目录且没有手写 `test` 时用 `detect_failed`；语言能识别但没有命令时用 `no_test_command`。
+- 超时后杀掉进程组的行为在 Linux 上由测试钉住。MacBook Air 上是否在超时限制内结束，需要在你的机器上再跑一次 `go test ./...`。
+- 没有做 Cursor 插件、Git hook，也没有对真实大仓库做全量测试。
