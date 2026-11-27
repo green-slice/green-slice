@@ -102,12 +102,49 @@ Cursor 插件（Skill + 规则 + MCP）     可选 Git hook（pre-commit）
 
 `verify` 应支持：
 
-- `--files`：只针对某些文件选择更贴近的测试（能缩小就缩小，不能缩小就跑项目默认测试）
-- `--timeout`：单条命令超时时间，默认建议 60 秒，避免在无风扇的笔记本上长时间占满机器
-- `--json`：把回执打到标准输出，方便 Git hook 和 MCP 读取
-- `--allow-unverified`：在没有可用测试时以 `unverified` 结束，而不是假装 `pass`
+- `--slice`：这一小步的一句话意图，必填。回执的 `slice` 不能是空字符串。
+- `--files`：只针对某些文件选择更贴近的测试（能缩小就缩小，不能缩小就跑项目默认测试）。多个文件用逗号分隔。
+- `--timeout`：单条命令超时时间，默认 60 秒，避免在无风扇的笔记本上长时间占满机器。全局参数，会覆盖配置里的 `timeout_seconds`。
+- `--json`：把回执打到标准输出，方便 Git hook 和 MCP 读取。
+- `--allow-unverified`：在没有可用测试或超时时仍以退出码 `0` 结束。回执结果仍是 `unverified`，不会改写成 `pass`。
+- `--cwd`：仓库目录，默认当前目录。没有 git 时也可以对普通目录工作。
 
-实现语言建议用 Go 或 Rust，方便发布单一可执行文件，也方便在 hook 里直接调用。第一版用哪一种都可以，选定后不要混用。
+`--cwd`、`--json`、`--timeout` 写在子命令前后都可以，例如 `green-slice --json verify --slice "…"`。
+
+实现语言是 **Go**（模块路径 `github.com/green-slice/green-slice`），发布单一可执行文件，方便在 hook 里直接调用。不要再混用 Rust。除 Node、Python 之外的语言探测仍留到第一版之后。
+
+### 退出码
+
+hook 和 MCP 依赖这套退出码，第一版不要改名或改含义。
+
+| 退出码 | 含义 |
+| --- | --- |
+| `0` | 命令本身成功：`verify` 得到 `pass`，或带了 `--allow-unverified` 的 `unverified` |
+| `1` | 验收 `fail`（有命令非零退出） |
+| `2` | 用法错误、内部错误，或未经 `--allow-unverified` 允许的 `unverified` |
+
+`init` 在第二周才安装 Git hook。第一周调用它会说明「第二周实现」并以退出码 `2` 结束，避免看起来像已经装好 hook。
+
+### 配置文件
+
+探测结果写在仓库根目录的 `.green-slice.yml`。手写的 `test` 和 `lint` 永远优先。`detect` 默认不覆盖这两项；`--force` 才按探测结果重建 `test`、`lint` 和 `detected`。`timeout_seconds`、`allow_install`、`allow_full_build` 是使用策略，重复探测时保留。
+
+```yaml
+test: npm test
+lint: npm run lint
+timeout_seconds: 60
+allow_install: false
+allow_full_build: false
+detected:
+  language: node          # node | python | unknown
+  package_manager: npm    # npm | pnpm | yarn | bun | uv | poetry | pip | unknown
+  test_candidates: []
+  lint_candidates: []
+```
+
+`verify` 第一周只运行 `test`。`lint` 会写入配置，留给第二周，避免到时改格式。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
+
+回执写到 `.green-slice/receipt.json`。命令输出截断后写到 `.green-slice/logs/`，不放进回执。这两个路径都应留在本地，根目录 `.gitignore` 已忽略 `.green-slice/`。
 
 ### Skill
 

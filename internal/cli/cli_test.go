@@ -1,0 +1,114 @@
+package cli
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/green-slice/green-slice/internal/receipt"
+)
+
+func TestHelpAndInit(t *testing.T) {
+	out, errOut := capture(t)
+	if code := Main([]string{"--help"}); code != 0 {
+		t.Fatalf("help %d %s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "detect") || !strings.Contains(out.String(), "失败示例") {
+		t.Fatalf("help:\n%s", out.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	if code := Main([]string{"init"}); code != 2 {
+		t.Fatalf("init %d", code)
+	}
+	if !strings.Contains(errOut.String(), "第二周实现") {
+		t.Fatalf("init stderr:\n%s", errOut.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	if code := Main([]string{"verify"}); code != 2 {
+		t.Fatalf("verify %d", code)
+	}
+	if !strings.Contains(errOut.String(), "--slice") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	dir := t.TempDir()
+	if code := Main([]string{"--cwd", dir, "receipt"}); code != 2 {
+		t.Fatalf("receipt %d", code)
+	}
+	if !strings.Contains(errOut.String(), "还没有回执") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+}
+
+func TestVerifyUsesHandwrittenCommand(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "package.json", `{"scripts":{"test":"node -e \"process.exit(1)\""}}`)
+	write(t, dir, "package-lock.json", `{"name":"t","lockfileVersion":3}`)
+	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(0)\"\ntimeout_seconds: 30\nallow_install: false\nallow_full_build: false\n")
+
+	out, errOut := capture(t)
+	code := Main([]string{"--cwd", dir, "--json", "verify", "--slice", "手写命令优先"})
+	if code != 0 {
+		t.Fatalf("code %d\nstdout %s\nstderr %s", code, out.String(), errOut.String())
+	}
+	rec, err := receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Result != "pass" || rec.GitHead != nil {
+		t.Fatalf("%+v", rec)
+	}
+	if len(rec.Commands) != 1 || !strings.Contains(rec.Commands[0].Cmd, "process.exit(0)") {
+		t.Fatalf("cmd %+v", rec.Commands)
+	}
+	if !strings.Contains(out.String(), `"result": "pass"`) {
+		t.Fatalf("stdout %s", out.String())
+	}
+}
+
+func TestPlainDirectoryVerify(t *testing.T) {
+	dir := t.TempDir()
+	out, errOut := capture(t)
+	code := Main([]string{"verify", "--cwd", dir, "--slice", "空目录", "--allow-unverified"})
+	if code != 0 {
+		t.Fatalf("code %d stderr %s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "detect_failed") {
+		t.Fatalf("stdout %s", out.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".green-slice", "receipt.json")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func capture(t *testing.T) (*bytes.Buffer, *bytes.Buffer) {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	oldOut, oldErr := stdout, stderr
+	stdout = &out
+	stderr = &errOut
+	t.Cleanup(func() {
+		stdout = oldOut
+		stderr = oldErr
+	})
+	return &out, &errOut
+}
+
+func write(t *testing.T, dir, name, body string) {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}

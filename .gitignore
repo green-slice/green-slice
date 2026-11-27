@@ -1,1 +1,5 @@
+# 本地回执与截断日志：.green-slice/receipt.json、.green-slice/logs/
 .green-slice/
+
+# 本地编译产物
+/green-slice

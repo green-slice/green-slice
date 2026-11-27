@@ -1,5 +1,7 @@
 # 复制为项目根目录的 .green-slice.yml 后按需修改。
-# 手写字段优先于 detect 的自动探测结果。
+# 手写的 test 和 lint 优先于 detect 的自动探测结果。
+# detect 默认不覆盖已写的 test / lint；--force 才重建这两项和 detected。
+# timeout_seconds、allow_install、allow_full_build 在重复探测时保留。
 
 test: npm test
 lint: npm run lint
@@ -7,3 +9,12 @@ timeout_seconds: 60
 # 不为通过而自动安装依赖，也不跑全量构建。
 allow_install: false
 allow_full_build: false
+
+# detect 会填写 detected。形状如下，复制后可删掉，等 detect 生成。
+# detected:
+#   language: node          # node | python | unknown
+#   package_manager: npm    # npm | pnpm | yarn | bun | uv | poetry | pip | unknown
+#   test_candidates:
+#     - npm test
+#   lint_candidates:
+#     - npm run lint
