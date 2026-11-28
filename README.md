@@ -67,6 +67,8 @@ go build -o green-slice ./cmd/green-slice
 
 把生成的 `green-slice` 放到 `PATH` 里，后面的命令就可以直接写 `green-slice`。这一版用源码编译，不附带预编译二进制。
 
+三个可以直接跑的示例在 [docs/examples.md](docs/examples.md)。
+
 ## 日常怎么用
 
 在已经安装好的项目里，典型过程是这样的：
