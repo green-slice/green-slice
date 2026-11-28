@@ -69,6 +69,20 @@ go build -o green-slice ./cmd/green-slice
 
 三个可以直接跑的示例在 [docs/examples.md](docs/examples.md)。
 
+## 一两分钟看完
+
+没有 green-slice 时，在 `testdata/node-fail` 里运行 `npm test` 会失败。对话仍然可以在测试是红的时候说「做完了」，没有东西拦住这句话。
+
+有 green-slice 时，在仓库根目录运行：
+
+```bash
+./green-slice --cwd testdata/node-fail verify --slice "确认失败会被拦住"
+```
+
+回执结果是 `fail`，命令退出码是 1。这一步没有做完。下一步是只修这一小步，再运行 `verify`。
+
+同一套流程在真实仓库上的 `pass` 回执，以及验收后只改文件内容、hook 拒绝提交，写在 [docs/week-3.md](docs/week-3.md) 的「在 Click 上跑通」。
+
 ## 日常怎么用
 
 在已经安装好的项目里，典型过程是这样的：
