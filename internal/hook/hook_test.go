@@ -53,6 +53,32 @@ func TestFreshUnverifiedAllows(t *testing.T) {
 	}
 }
 
+func TestStaleAfterSameFileEdit(t *testing.T) {
+	dir := dirtyWithReceipt(t, "pass", nil)
+	write(t, dir, "a.txt", "changed\nagain\n")
+	msg, code := Check(dir)
+	if code != 2 || !strings.Contains(msg, "内容") {
+		t.Fatalf("code %d %s", code, msg)
+	}
+}
+
+func TestOldReceiptWithoutHashRejects(t *testing.T) {
+	dir := dirtyWithReceipt(t, "pass", nil)
+	rec, err := receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec.SchemaVersion = 1
+	rec.ContentHash = ""
+	if err := receipt.Write(dir, rec); err != nil {
+		t.Fatal(err)
+	}
+	msg, code := Check(dir)
+	if code != 2 || !strings.Contains(msg, "内容哈希") {
+		t.Fatalf("code %d %s", code, msg)
+	}
+}
+
 func TestStaleAfterAnotherEdit(t *testing.T) {
 	dir := dirtyWithReceipt(t, "pass", nil)
 	write(t, dir, "b.txt", "more\n")
@@ -79,12 +105,17 @@ func TestUnbornHeadAllowsMatchingReceipt(t *testing.T) {
 	for _, f := range info.Files {
 		files = append(files, receipt.FileChange{Path: f.Path, Action: f.Action})
 	}
+	hash, err := gitinfo.ContentHash(dir, info.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := receipt.Write(dir, receipt.Receipt{
-		SchemaVersion: 1,
+		SchemaVersion: 2,
 		Slice:         "第一次提交",
 		RepoRoot:      dir,
 		GitHead:       nil,
 		FilesChanged:  files,
+		ContentHash:   hash,
 		Commands:      []receipt.Command{},
 		Result:        "pass",
 		Notes:         []string{},
@@ -126,12 +157,17 @@ func dirtyWithReceipt(t *testing.T, result string, reason *string) string {
 	for _, f := range info.Files {
 		files = append(files, receipt.FileChange{Path: f.Path, Action: f.Action})
 	}
+	hash, err := gitinfo.ContentHash(dir, info.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
 	err = receipt.Write(dir, receipt.Receipt{
-		SchemaVersion:    1,
+		SchemaVersion:    2,
 		Slice:            "这一小步",
 		RepoRoot:         dir,
 		GitHead:          info.Head,
 		FilesChanged:     files,
+		ContentHash:      hash,
 		Commands:         []receipt.Command{},
 		Result:           result,
 		UnverifiedReason: reason,

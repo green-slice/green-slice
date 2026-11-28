@@ -21,6 +21,7 @@ type Receipt struct {
 	CreatedAt        string       `json:"created_at"`
 	GitHead          *string      `json:"git_head"`
 	FilesChanged     []FileChange `json:"files_changed"`
+	ContentHash      string       `json:"content_hash"`
 	Commands         []Command    `json:"commands"`
 	Result           string       `json:"result"`
 	UnverifiedReason *string      `json:"unverified_reason"`
@@ -45,7 +46,7 @@ type Command struct {
 // Normalize fills slices so JSON encodes [] instead of null.
 func (r *Receipt) Normalize() {
 	if r.SchemaVersion == 0 {
-		r.SchemaVersion = 1
+		r.SchemaVersion = 2
 	}
 	if r.CreatedAt == "" {
 		r.CreatedAt = time.Now().Format(time.RFC3339)

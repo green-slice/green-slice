@@ -6,7 +6,7 @@
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "slice": "给登录接口加上限流",
   "repo_root": "/path/to/repo",
   "created_at": "2026-11-27T16:00:00+08:00",
@@ -15,6 +15,7 @@
     { "path": "src/auth/login.ts", "action": "modified" },
     { "path": "src/auth/login.test.ts", "action": "modified" }
   ],
+  "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "commands": [
     {
       "cmd": "npm test -- src/auth/login.test.ts",
@@ -34,7 +35,7 @@
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "slice": "给登录接口加上限流",
   "repo_root": "/path/to/repo",
   "created_at": "2026-11-27T16:05:00+08:00",
@@ -42,6 +43,7 @@
   "files_changed": [
     { "path": "src/auth/login.ts", "action": "modified" }
   ],
+  "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "commands": [
     {
       "cmd": "npm test -- src/auth/login.test.ts",
@@ -61,7 +63,7 @@
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "slice": "补充一处文案修改",
   "repo_root": "/path/to/repo",
   "created_at": "2026-11-27T16:10:00+08:00",
@@ -69,6 +71,7 @@
   "files_changed": [
     { "path": "README.md", "action": "modified" }
   ],
+  "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "commands": [],
   "result": "unverified",
   "unverified_reason": "no_test_command",

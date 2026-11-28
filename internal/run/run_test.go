@@ -44,10 +44,10 @@ func TestTimeoutKillsProcessGroup(t *testing.T) {
 	}
 	self := pidFile(t, filepath.Join(dir, "self.pid"))
 	child := pidFile(t, filepath.Join(dir, "child.pid"))
-	if alive(self) {
+	if !deadWithin(self, 2*time.Second) {
 		t.Fatalf("shell %d still alive", self)
 	}
-	if alive(child) {
+	if !deadWithin(child, 2*time.Second) {
 		t.Fatalf("child %d still alive", child)
 	}
 }
@@ -79,7 +79,38 @@ func pidFile(t *testing.T, path string) int {
 	return n
 }
 
+func deadWithin(pid int, limit time.Duration) bool {
+	deadline := time.Now().Add(limit)
+	for {
+		if !alive(pid) {
+			return true
+		}
+		if !time.Now().Before(deadline) {
+			return false
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
 func alive(pid int) bool {
+	if zombie(pid) {
+		return false
+	}
 	err := syscall.Kill(pid, 0)
 	return err == nil
+}
+
+func zombie(pid int) bool {
+	data, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return false
+	}
+	// pid (comm) state. comm may contain spaces and parentheses.
+	text := string(data)
+	i := strings.LastIndex(text, ")")
+	if i < 0 || i+2 >= len(text) {
+		return false
+	}
+	state := strings.TrimSpace(text[i+1:])
+	return strings.HasPrefix(state, "Z")
 }

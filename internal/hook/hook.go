@@ -50,22 +50,36 @@ func Check(root string) (message string, code int) {
 	if rec.Result != "pass" && rec.Result != "unverified" {
 		return fmt.Sprintf("回执结果 %q 无法识别，拒绝提交。下一步：重新运行 green-slice verify。\n", rec.Result), 2
 	}
-	if stale(info, rec) {
+	hash, err := gitinfo.ContentHash(root, info.Files)
+	if err != nil {
+		return fmt.Sprintf("内部错误：计算内容哈希失败：%v\n下一步：确认改动文件仍可读后重新提交。\n", err), 2
+	}
+	switch why := stale(info, rec, hash); why {
+	case "":
+		return "回执仍然有效，允许提交。\n", 0
+	case "content":
+		return "回执已过期：文件内容与验收时不一致，或回执还没有内容哈希，拒绝提交。下一步：重新运行 green-slice verify --slice \"" + rec.Slice + "\"\n", 2
+	default:
 		return "回执已过期：HEAD 或改动文件与现在的工作区不一致，拒绝提交。下一步：重新运行 green-slice verify --slice \"" + rec.Slice + "\"\n", 2
 	}
-	return "回执仍然有效，允许提交。\n", 0
 }
 
-func stale(info gitinfo.Info, rec receipt.Receipt) bool {
+func stale(info gitinfo.Info, rec receipt.Receipt, hash string) string {
 	switch {
 	case info.Head == nil && rec.GitHead == nil:
-		// A new repository has no commit yet. Both sides are unborn, so compare paths only.
+		// A new repository has no commit yet. Both sides are unborn, so compare paths and content.
 	case info.Head == nil || rec.GitHead == nil:
-		return true
+		return "head"
 	case *info.Head != *rec.GitHead:
-		return true
+		return "head"
 	}
-	return !samePaths(info.Files, rec.FilesChanged)
+	if !samePaths(info.Files, rec.FilesChanged) {
+		return "paths"
+	}
+	if rec.SchemaVersion < 2 || rec.ContentHash == "" || rec.ContentHash != hash {
+		return "content"
+	}
+	return ""
 }
 
 func samePaths(gitFiles []gitinfo.Change, receiptFiles []receipt.FileChange) bool {

@@ -2,11 +2,14 @@ package verify
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/green-slice/green-slice/internal/detect"
+	"github.com/green-slice/green-slice/internal/gitinfo"
+	"github.com/green-slice/green-slice/internal/hook"
 )
 
 func TestNarrowPytestExactCommand(t *testing.T) {
@@ -76,6 +79,40 @@ func TestNarrowKeepsHandwrittenCommand(t *testing.T) {
 	}
 	if !strings.Contains(note, "手写") {
 		t.Fatalf("note %s", note)
+	}
+}
+
+func TestVerifyHashFollowsCommandEdits(t *testing.T) {
+	if !gitinfo.Exists() {
+		t.Skip("git is not installed")
+	}
+	dir := t.TempDir()
+	gitCmd(t, dir, "init")
+	gitCmd(t, dir, "config", "user.email", "t@example.com")
+	gitCmd(t, dir, "config", "user.name", "t")
+	writeFixture(t, dir, "a.txt", "before\n")
+	writeFixture(t, dir, "append.sh", "#!/bin/sh\nprintf 'after\\n' >> a.txt\n")
+	if err := os.Chmod(filepath.Join(dir, "append.sh"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, dir, ".green-slice.yml", "test: ./append.sh\ntimeout_seconds: 30\n")
+	stdout, stderr, code := Execute(Options{Root: dir, Slice: "测试会改文件", JSON: true})
+	if code != 0 {
+		t.Fatalf("code %d\n%s\n%s", code, stdout, stderr)
+	}
+	msg, hookCode := hook.Check(dir)
+	if hookCode != 0 {
+		t.Fatalf("hook %d %s", hookCode, msg)
+	}
+}
+
+func gitCmd(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
 }
 

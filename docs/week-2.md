@@ -22,11 +22,11 @@ green-slice init --yes
 
 - 没有 `.green-slice/receipt.json`
 - `result` 是 `fail`
-- 回执过期：`git_head` 与当前 `HEAD` 不同，或当前 `git status` 的路径集合与 `files_changed` 不同。两边都还没有 commit 时，`git_head` 同为 null，按路径集合比较，不因此拒绝第一次提交。
+- 回执过期：`git_head` 与当前 `HEAD` 不同，当前 `git status` 的路径集合与 `files_changed` 不同，或 `content_hash` 与工作区内容不同。两边都还没有 commit 时，`git_head` 同为 null，不因此拒绝第一次提交。
 
 新鲜的 `unverified` 可以提交。工作区干净时直接放行。hook 不跑测试。git 命令超过 15 秒会失败，避免卡住提交。
 
-验收之后如果还是那些路径、只是文件内容变了，hook 仍会放行。它只比对路径集合，不比对内容。第三周再考虑给回执加上内容哈希。
+验收之后如果还是那些路径、只是文件内容变了，第三周的回执会用 `content_hash` 拒绝提交。见 [week-3.md](week-3.md)。
 
 `init` 用 `git rev-parse --git-path hooks` 决定安装目录。设置了 `core.hooksPath` 时，git 会把这个路径指到该目录，不会写进不生效的 `.git/hooks`。`.git` 是文件的 worktree 也装到 git 实际使用的 hooks 目录。
 

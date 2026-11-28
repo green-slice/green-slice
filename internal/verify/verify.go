@@ -73,11 +73,6 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		return "", "超时必须是正数。下一步：用 --timeout 60 或在 .green-slice.yml 里设置 timeout_seconds。\n", 2
 	}
 
-	git, err := gitinfo.Inspect(root, opts.Files)
-	if err != nil {
-		return "", fmt.Sprintf("内部错误：读取 git 状态失败：%v\n下一步：确认 git 可用，或在没有 .git 的目录里重试。\n", err), 2
-	}
-
 	var notes []string
 	notes = append(notes, scan.Notes...)
 	if !existed {
@@ -128,6 +123,15 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		}
 	}
 
+	git, err := gitinfo.Inspect(root, opts.Files)
+	if err != nil {
+		return "", fmt.Sprintf("内部错误：读取 git 状态失败：%v\n下一步：确认 git 可用，或在没有 .git 的目录里重试。\n", err), 2
+	}
+	contentHash, err := gitinfo.ContentHash(root, git.Files)
+	if err != nil {
+		return "", fmt.Sprintf("内部错误：计算内容哈希失败：%v\n下一步：确认改动文件仍可读后重新运行 green-slice verify。\n", err), 2
+	}
+
 	result := "pass"
 	var reasonPtr *string
 	if reason != "" {
@@ -138,12 +142,13 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 	}
 
 	rec := receipt.Receipt{
-		SchemaVersion:    1,
+		SchemaVersion:    2,
 		Slice:            slice,
 		RepoRoot:         root,
 		CreatedAt:        time.Now().Format(time.RFC3339),
 		GitHead:          git.Head,
 		FilesChanged:     toFiles(git.Files),
+		ContentHash:      contentHash,
 		Commands:         commands,
 		Result:           result,
 		UnverifiedReason: reasonPtr,

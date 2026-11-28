@@ -162,7 +162,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 
 ### 可选 Git hook
 
-`pre-commit` 调用 `green-slice hook pre-commit`，不自己跑测试。工作区没有未提交改动时直接放行。有未提交改动时，回执缺失、已过期或结果为 `fail` 则拒绝提交。过期指 `git_head` 与当前 `HEAD` 不同，或当前改动文件的路径集合与回执 `files_changed` 不同。两边都还没有 commit 时，`git_head` 同为 null，不算过期。新鲜的 `unverified` 可以提交。同一文件在验收之后又改了内容，路径集合没变，这一版 hook 仍会放行；内容是否变化留到第三周再比。这是和具体 AI 工具无关的最后一道门，默认关闭，由 `green-slice init` 按询问安装。安装位置来自 `git rev-parse --git-path hooks`。设置了 `core.hooksPath` 时写到那个目录，不写进不会生效的 `.git/hooks`。`.git` 是文件的 worktree 同样装到 git 实际使用的目录。已有别人的 pre-commit 时不覆盖。hook 里写入安装时解析到的 `green-slice` 绝对路径；解析失败时才依赖 PATH，并提示把命令加入 PATH。
+`pre-commit` 调用 `green-slice hook pre-commit`，不自己跑测试。工作区没有未提交改动时直接放行。有未提交改动时，回执缺失、已过期或结果为 `fail` 则拒绝提交。过期指 `git_head` 与当前 `HEAD` 不同，当前改动文件的路径集合与回执 `files_changed` 不同，或这些文件的工作区内容与回执 `content_hash` 不同。两边都还没有 commit 时，`git_head` 同为 null，不算过期。没有 `content_hash` 的旧回执，只要还有未提交改动，也算过期。新鲜的 `unverified` 可以提交。这是和具体 AI 工具无关的最后一道门，默认关闭，由 `green-slice init` 按询问安装。安装位置来自 `git rev-parse --git-path hooks`。设置了 `core.hooksPath` 时写到那个目录，不写进不会生效的 `.git/hooks`。`.git` 是文件的 worktree 同样装到 git 实际使用的目录。已有别人的 pre-commit 时不覆盖。hook 里写入安装时解析到的 `green-slice` 绝对路径；解析失败时才依赖 PATH，并提示把命令加入 PATH。
 
 ## 回执格式
 
@@ -170,7 +170,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "slice": "给登录接口加上限流",
   "repo_root": "/path/to/repo",
   "created_at": "2026-11-27T16:00:00+08:00",
@@ -179,6 +179,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
     { "path": "src/auth/login.ts", "action": "modified" },
     { "path": "src/auth/login.test.ts", "action": "modified" }
   ],
+  "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "commands": [
     {
       "cmd": "npm test -- src/auth/login.test.ts",
@@ -303,7 +304,7 @@ green-slice/
 
 **第二周：装进日常工具。** 先处理复测 issue [#2](https://github.com/jinchezuo/green-slice/issues/2) 里会破坏手写优先和不联网承诺的问题，再完成 `init`、可选 Git hook，以及 Cursor 插件（Skill、规则、MCP）。详见 [docs/week-2.md](docs/week-2.md)。
 
-**第三周：用真项目打磨。** 在自己的真实 Node / Python 仓库里跑，专门处理命令探测错误、单文件测试缩窄失败、超时，以及 Git hook 误拦或漏拦。补齐失败时的说明质量。
+**第三周：用真项目打磨。** 先补上内容哈希，堵住验收后改同一文件仍能提交的洞，详见 [docs/week-3.md](docs/week-3.md)。其余仍是在自己的真实 Node / Python 仓库里跑，专门处理命令探测错误、单文件测试缩窄失败、超时，以及 Git hook 误拦或漏拦，并补齐失败时的说明质量。
 
 **第四周：让别人装得上。** 发布安装方式（源码编译或预编译二进制）、README 里的对比演示，以及最少三个公开示例。演示应能在一两分钟内看完：没有验收时模型提前说「做完了」，有 green-slice 时会停下并跑测试。
 
