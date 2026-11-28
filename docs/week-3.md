@@ -67,3 +67,49 @@
 ```
 
 `content_hash` 跟那次工作区绑定，换一台机器会不同，上面用占位符，不要照抄。
+
+## 在 Click 上跑通
+
+同一份浅克隆上另外建了 `.venv`，并装上 Click 和 pytest。这一步是试跑前的环境，不是 green-slice 执行的安装。`detect` 的默认命令是 `.venv/bin/pytest`。
+
+`verify --slice "试跑 Click 的一个测试" --files tests/test_parser.py` 退出码 0，结果 `pass`。命令是 `.venv/bin/pytest tests/test_parser.py`，174 毫秒，退出码 0。为了让测试文件先进入脏路径，验收前在 `tests/test_parser.py` 末尾加了一行注释；这只存在于这次克隆里。
+
+回执里的 `repo_root` 和 `content_hash` 仍是占位：
+
+```json
+{
+  "schema_version": 2,
+  "slice": "试跑 Click 的一个测试",
+  "repo_root": "<click>",
+  "created_at": "2026-11-28T11:48:15Z",
+  "git_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "content_hash": "<64位十六进制>",
+  "files_changed": [
+    { "path": "tests/test_parser.py", "action": "modified" },
+    { "path": ".green-slice.yml", "action": "added" }
+  ],
+  "commands": [
+    {
+      "cmd": ".venv/bin/pytest tests/test_parser.py",
+      "cwd": ".",
+      "exit_code": 0,
+      "duration_ms": 174,
+      "timed_out": false
+    }
+  ],
+  "result": "pass",
+  "unverified_reason": null,
+  "notes": [
+    "发现 uv.lock，只记录环境，不执行安装。",
+    "已把 --files 附加到 pytest。"
+  ]
+}
+```
+
+随后只改了那行注释的文字，路径集合没变。`hook pre-commit` 退出码 2：
+
+```text
+回执已过期：文件内容与验收时不一致，或回执还没有内容哈希，拒绝提交。下一步：重新运行 green-slice verify --slice "试跑 Click 的一个测试"
+```
+
+同一环境下不带 `--files` 的 pytest 约 3.6 秒结束：2604 通过，24 个失败都在 `tests/test_utils/test_echo_via_pager.py`，是分页器环境，不是探测或缩窄错误。没有因此改 green-slice。`--slice=-文本` 和 hooks 目录的 git 超时这次仍没碰到。
