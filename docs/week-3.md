@@ -1,3 +1,5 @@
+> Process journal, kept in Chinese. For the English overview, see the [README](../README.md).
+
 # 第三周第一步：内容哈希
 
 目标：验收之后如果还是那些路径、只改了文件内容，hook 不再放行。这一步不跑真仓库，也不改 `--slice=-文本` 和读取 hooks 目录时的 git 超时。

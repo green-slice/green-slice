@@ -1,3 +1,5 @@
+> Process journal, kept in Chinese. For the English overview, see the [README](../README.md).
+
 # 第一周任务拆分
 
 目标：到第一周末，仓库里有一份稳定的方法说明、冻结的回执格式，以及一个可在本机运行的 `green-slice` CLI。它要能对示例 Node 仓库和示例 Python 仓库做 `detect` 与 `verify`，并写出符合 schema 的回执。这一周还不安 Cursor 插件，也不装 Git hook，避免在引擎未稳时同时改几条线。
