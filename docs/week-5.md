@@ -19,6 +19,8 @@
 | 2026-11-29 01:22 | [jinchezuo/dsh-interpret](https://github.com/jinchezuo/dsh-interpret) `2f0ac54` | `detect`，再 `verify --slice "在 dsh-interpret 上试跑探测到的测试"` | `pass`，退出码 0 | 浅克隆。没有改这个仓库，也没有推送。 |
 | 2026-11-29 01:38 | 同上 | `verify --slice "只验收 text 这一份测试" --files test/text.test.mjs` | `pass`，退出码 0 | 命令仍是 `pnpm test`。备注写了无法缩窄。 |
 | 2026-11-29 01:39 | 同上 | 验收后只改 `test/text.test.mjs` 的一行注释，再跑 `hook pre-commit` | 退出码 2 | 文案是内容与验收时不一致。注释已还原，没有提交，也没有推送。 |
+| 2026-11-29 02:47 | 同上 | 把一条断言临时改错，再 `verify --slice "确认英文判断仍把学术句子当成英文"` | `fail`，退出码 1 | 命令仍是 `pnpm test`，14363 毫秒。断言已还原。随后 hook 因 fail 拒绝，退出码 2。 |
+| 2026-11-29 02:48 | [pallets/click](https://github.com/pallets/click) `08b803c` | `verify --slice "只验收 Click 的 parser 测试" --files tests/test_parser.py` | `pass`，退出码 0 | 命令是 `.venv/bin/pytest tests/test_parser.py`，203 毫秒。浅克隆，没有推送。 |
 
 `detect` 写出 `test: pnpm test`，语言 `node`，包管理器 `pnpm`。`verify` 跑的就是 `pnpm test`，15954 毫秒，退出码 0。当时的脏路径只有这次探测写出的 `.green-slice.yml`。随后 `hook pre-commit` 退出码 0：回执是新鲜的 `pass`，允许提交。
 
@@ -91,6 +93,74 @@
 
 注释还原后，脏路径只剩 `.green-slice.yml`，和回执里的两条路径对不上。再跑一次 hook，仍是退出码 2，原文变成「HEAD 或改动文件与现在的工作区不一致」。`test/text.test.mjs` 与 `2f0ac54` 一致，`git diff` 为空。远端 `dsh-interpret` 没有新提交。
 
+`dsh-interpret` 上这次 `fail` 的回执（`repo_root` 和 `content_hash` 用占位）：
+
+```json
+{
+  "schema_version": 2,
+  "slice": "确认英文判断仍把学术句子当成英文",
+  "repo_root": "<dsh-interpret>",
+  "created_at": "2026-11-28T18:47:56Z",
+  "git_head": "2f0ac54d2265bb179daae6294c549db168b2d3ad",
+  "content_hash": "<64位十六进制>",
+  "files_changed": [
+    { "path": "test/text.test.mjs", "action": "modified" },
+    { "path": ".green-slice.yml", "action": "added" }
+  ],
+  "commands": [
+    {
+      "cmd": "pnpm test",
+      "cwd": ".",
+      "exit_code": 1,
+      "duration_ms": 14363,
+      "timed_out": false
+    }
+  ],
+  "result": "fail",
+  "unverified_reason": null,
+  "notes": []
+}
+```
+
+改的是 `test/text.test.mjs` 里一条 `assert.equal`：期望从 `true` 改成 `false`。`verify` 退出码 1，stderr 是「下一步：只修这一小步，然后重新运行 green-slice verify --slice "确认英文判断仍把学术句子当成英文"」。断言已用检出还原，`git diff` 为空。回执还留在本地浅克隆里，`hook pre-commit` 退出码 2，原文是：
+
+```text
+回执结果是 fail，拒绝提交。下一步：只修这一小步，然后重新运行 green-slice verify --slice "确认英文判断仍把学术句子当成英文"
+```
+
+Click 上这次缩窄成功的回执：
+
+```json
+{
+  "schema_version": 2,
+  "slice": "只验收 Click 的 parser 测试",
+  "repo_root": "<click>",
+  "created_at": "2026-11-28T18:48:11Z",
+  "git_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "content_hash": "<64位十六进制>",
+  "files_changed": [
+    { "path": ".green-slice.yml", "action": "added" }
+  ],
+  "commands": [
+    {
+      "cmd": ".venv/bin/pytest tests/test_parser.py",
+      "cwd": ".",
+      "exit_code": 0,
+      "duration_ms": 203,
+      "timed_out": false
+    }
+  ],
+  "result": "pass",
+  "unverified_reason": null,
+  "notes": [
+    "发现 uv.lock，只记录环境，不执行安装。",
+    "已把 --files 附加到 pytest。"
+  ]
+}
+```
+
+`dsh-interpret` 的 `pnpm test` 仍然不能按 `--files` 缩窄。这次缩窄成功发生在 Click：本地 `.venv/bin/pytest` 被识别，`--files tests/test_parser.py` 附了上去，203 毫秒，不是全量。两个远端都没有新提交。
+
 ## 还没碰到
 
-探测把测试命令认错、环境性测试失败、回执或 hook 文案看不懂。这三次都没有碰到。
+探测把测试命令认错、环境性测试失败、回执或 hook 文案看不懂。这几次没有碰到。Node 单文件缩窄仍然没有成功样本。
