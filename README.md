@@ -123,7 +123,7 @@ hook 和 MCP 依赖这套退出码，第一版不要改名或改含义。
 | `1` | 验收 `fail`（有命令非零退出） |
 | `2` | 用法错误、内部错误，或未经 `--allow-unverified` 允许的 `unverified` |
 
-`green-slice init` 写入一份兜底规则 `.cursor/rules/green-slice.mdc`，并在 git 仓库里询问是否安装 pre-commit。`--yes` 直接安装，`--no-hook` 只写规则。它不复制 Cursor 插件；插件由 Cursor 加载本仓库的 `cursor-plugin/`。没有 hook 时，兜底规则可以被忽略。
+`green-slice init` 写入一份兜底规则 `.cursor/rules/green-slice.mdc`，并在 git 仓库里询问是否安装 pre-commit。`--yes` 直接安装，`--no-hook` 只写规则。它不复制 Cursor 插件；插件由 Cursor 加载本仓库的 `cursor-plugin/`。没有 hook 时，兜底规则可以被忽略。先 `init` 再 `verify`：这条规则文件是新的未提交改动，先验收再安装会让回执因路径集合变化而过期，需要再验收一次。
 
 ### 配置文件
 

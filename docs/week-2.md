@@ -12,6 +12,8 @@ green-slice init --yes
 
 `init --yes` 在 git 仓库里安装 `.git/hooks/pre-commit`，并写入 `.cursor/rules/green-slice.mdc`。`--no-hook` 只写规则。询问时回答 `n` 或直接回车，也不安装 hook。已有别人的 pre-commit 时不覆盖，退出码是 2。
 
+先 `init`，再 `verify`。`init` 会新写 `.cursor/rules/green-slice.mdc`。如果先验收再安装，这条新文件会让路径集合和回执不一致，hook 会把回执判成过期。那时再运行一次 `verify` 即可。
+
 插件在 `cursor-plugin/`。`mcp.json` 启动 `green-slice mcp`。工具名是 `detect`、`verify`、`receipt`。`verify` 的 `slice` 必填。
 
 ## hook 何时拒绝
