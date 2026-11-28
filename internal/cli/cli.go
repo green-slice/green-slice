@@ -125,9 +125,6 @@ func takeValue(args []string, i int, raw, name string) (string, int, error) {
 		if v == "" {
 			return "", 0, fmt.Errorf("%s 缺少取值", name)
 		}
-		if strings.HasPrefix(v, "-") {
-			return "", 0, fmt.Errorf("%s 的取值不能以 - 开头（收到 %s）。下一步：用一句普通的话，例如 %s \"给登录接口加上限流\"", name, v, name)
-		}
 		return v, 0, nil
 	}
 	if i+1 >= len(args) {

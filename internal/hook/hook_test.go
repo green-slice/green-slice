@@ -2,11 +2,15 @@ package hook
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/green-slice/green-slice/internal/gitinfo"
 	"github.com/green-slice/green-slice/internal/receipt"
@@ -205,11 +209,111 @@ func TestResolveBinaryFallsBack(t *testing.T) {
 	}
 }
 
+func TestInstallHooksGitTimeoutKillsChildren(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bin")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	selfPath := filepath.Join(dir, "self.pid")
+	childPath := filepath.Join(dir, "child.pid")
+	script := "#!/bin/sh\necho $$ > " + strconv.Quote(selfPath) + "\nsleep 30 &\necho $! > " + strconv.Quote(childPath) + "\nwait\n"
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	oldPath := os.Getenv("PATH")
+	oldTimeout := hooksGitTimeout
+	t.Cleanup(func() {
+		os.Setenv("PATH", oldPath)
+		hooksGitTimeout = oldTimeout
+	})
+	if err := os.Setenv("PATH", bin+string(os.PathListSeparator)+oldPath); err != nil {
+		t.Fatal(err)
+	}
+	hooksGitTimeout = 400 * time.Millisecond
+	start := time.Now()
+	msg, code := Install(t.TempDir())
+	elapsed := time.Since(start)
+	if code != 2 || !strings.Contains(msg, "git 读取 hooks 目录超时") {
+		t.Fatalf("code %d msg %s", code, msg)
+	}
+	if elapsed > 3*time.Second {
+		t.Fatalf("took %s, child kept the call open", elapsed)
+	}
+	self := pidFile(t, selfPath)
+	child := pidFile(t, childPath)
+	if !deadWithin(self, 2*time.Second) {
+		t.Fatalf("git %d still alive", self)
+	}
+	if !deadWithin(child, 2*time.Second) {
+		t.Fatalf("child %d still alive", child)
+	}
+}
+
+func TestInstallReportsHooksGitTimeout(t *testing.T) {
+	old := readHooksGit
+	readHooksGit = func(string) ([]byte, error) {
+		return nil, fmt.Errorf("git 读取 hooks 目录超时")
+	}
+	t.Cleanup(func() { readHooksGit = old })
+	msg, code := Install(t.TempDir())
+	if code != 2 || !strings.Contains(msg, "git 读取 hooks 目录超时") {
+		t.Fatalf("code %d msg %s", code, msg)
+	}
+}
+
 func TestScriptQuotesSpaces(t *testing.T) {
 	script := ScriptFor("/tmp/my bin/green-slice")
 	if !strings.Contains(script, "exec '/tmp/my bin/green-slice' hook pre-commit") {
 		t.Fatal(script)
 	}
+}
+
+func pidFile(t *testing.T, path string) int {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func deadWithin(pid int, limit time.Duration) bool {
+	deadline := time.Now().Add(limit)
+	for {
+		if !alive(pid) {
+			return true
+		}
+		if !time.Now().Before(deadline) {
+			return false
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func alive(pid int) bool {
+	if zombie(pid) {
+		return false
+	}
+	err := syscall.Kill(pid, 0)
+	return err == nil
+}
+
+func zombie(pid int) bool {
+	data, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return false
+	}
+	text := string(data)
+	i := strings.LastIndex(text, ")")
+	if i < 0 || i+2 >= len(text) {
+		return false
+	}
+	return strings.HasPrefix(strings.TrimSpace(text[i+1:]), "Z")
 }
 
 func git(t *testing.T, dir string, args ...string) {

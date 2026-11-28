@@ -74,6 +74,34 @@ func TestVerifyUsesHandwrittenCommand(t *testing.T) {
 	}
 }
 
+func TestSliceEqualsFormKeepsLeadingDash(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(0)\"\ntimeout_seconds: 30\n")
+	out, errOut := capture(t)
+	code := Main([]string{"--cwd", dir, "--json", "verify", "--slice=-文本"})
+	if code != 0 {
+		t.Fatalf("code %d\nstdout %s\nstderr %s", code, out.String(), errOut.String())
+	}
+	rec, err := receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Slice != "-文本" {
+		t.Fatalf("slice %q", rec.Slice)
+	}
+}
+
+func TestTimeoutEqualsNegativeStillFails(t *testing.T) {
+	out, errOut := capture(t)
+	code := Main([]string{"--timeout=-1", "detect", "--help"})
+	if code != 2 {
+		t.Fatalf("code %d stdout %s stderr %s", code, out.String(), errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "无法解析超时") {
+		t.Fatalf("stderr %s", errOut.String())
+	}
+}
+
 func TestPlainDirectoryVerify(t *testing.T) {
 	dir := t.TempDir()
 	out, errOut := capture(t)

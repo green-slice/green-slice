@@ -1,11 +1,14 @@
 package hook
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
+	"time"
 )
 
 // FallbackRule is the local Cursor rule init writes when the plugin is not what
@@ -74,10 +77,34 @@ func resolveBinary() (string, bool) {
 	return resolved, true
 }
 
-func hooksDirectory(root string) (string, error) {
+var hooksGitTimeout = 15 * time.Second
+
+var readHooksGit = func(root string) ([]byte, error) {
 	cmd := exec.Command("git", "rev-parse", "--git-path", "hooks")
 	cmd.Dir = root
-	out, err := cmd.Output()
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	var stdout bytes.Buffer
+	cmd.Stdout = &stdout
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	wait := make(chan error, 1)
+	go func() { wait <- cmd.Wait() }()
+	select {
+	case err := <-wait:
+		if err != nil {
+			return nil, err
+		}
+		return stdout.Bytes(), nil
+	case <-time.After(hooksGitTimeout):
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		<-wait
+		return nil, fmt.Errorf("git 读取 hooks 目录超时")
+	}
+}
+
+func hooksDirectory(root string) (string, error) {
+	out, err := readHooksGit(root)
 	if err != nil {
 		return "", err
 	}

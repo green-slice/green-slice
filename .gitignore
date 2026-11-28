@@ -3,3 +3,6 @@
 
 # 本地编译产物
 /green-slice
+
+# Python 运行示例时留下的字节码缓存
+__pycache__/
