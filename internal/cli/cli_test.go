@@ -21,11 +21,11 @@ func TestHelpAndInit(t *testing.T) {
 
 	out.Reset()
 	errOut.Reset()
-	if code := Main([]string{"init"}); code != 2 {
-		t.Fatalf("init %d", code)
+	if code := Main([]string{"verify", "--slice", "--allow-unverified"}); code != 2 {
+		t.Fatalf("slice flag %d %s", code, errOut.String())
 	}
-	if !strings.Contains(errOut.String(), "第二周实现") {
-		t.Fatalf("init stderr:\n%s", errOut.String())
+	if !strings.Contains(errOut.String(), "不能以 - 开头") {
+		t.Fatalf("stderr:\n%s", errOut.String())
 	}
 
 	out.Reset()

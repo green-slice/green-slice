@@ -1,0 +1,10 @@
+{
+  "name": "green-slice",
+  "displayName": "green-slice",
+  "version": "0.1.0",
+  "description": "小步验收：改完必须用项目里真实的测试命令验收，并出具回执。",
+  "author": {
+    "name": "green-slice"
+  },
+  "keywords": ["testing", "verify", "cursor"]
+}

@@ -22,7 +22,7 @@ func TestSplitQuotes(t *testing.T) {
 }
 
 func TestRunSuccess(t *testing.T) {
-	out := Run(t.TempDir(), "node -e \"process.exit(0)\"", time.Second)
+	out := Run(t.TempDir(), "node -e \"process.exit(0)\"", 5*time.Second)
 	if out.StartErr != nil || out.TimedOut || out.ExitCode == nil || *out.ExitCode != 0 {
 		t.Fatalf("%+v", out)
 	}

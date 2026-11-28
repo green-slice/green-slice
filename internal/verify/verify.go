@@ -84,7 +84,7 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		notes = append(notes, "未找到 .green-slice.yml，已按本次探测执行，没有写配置文件。下一步：可以运行 green-slice detect 把结果存下来。")
 	}
 	if lint, ok := file.LintValue(); ok && lint != "" {
-		notes = append(notes, "配置里有 lint（"+lint+"）。第一周 verify 只运行 test。")
+		notes = append(notes, "配置里有 lint（"+lint+"）。这一版 verify 只运行 test。")
 	}
 
 	reason := ""
@@ -99,7 +99,7 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 			notes = append(notes, "未在 package.json、pyproject.toml 或 Makefile 中发现可用的测试命令。")
 		}
 	default:
-		runCmd, narrowNote := narrow(root, command, scan, opts.Files)
+		runCmd, narrowNote := narrow(root, command, commandSet, scan, opts.Files)
 		if narrowNote != "" {
 			notes = append(notes, narrowNote)
 		}
@@ -172,7 +172,7 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 	return stdout, stderr, code
 }
 
-func narrow(root, command string, scan detect.Result, files []string) (string, string) {
+func narrow(root, command string, fromConfig bool, scan detect.Result, files []string) (string, string) {
 	if len(files) == 0 {
 		return command, ""
 	}
@@ -183,23 +183,50 @@ func narrow(root, command string, scan detect.Result, files []string) (string, s
 	if strings.TrimSpace(command) == "pytest" {
 		return command + " " + quoted, "已把 --files 附加到 pytest。"
 	}
-	handwritten := scan.DefaultTest != "" && command != scan.DefaultTest
-	if handwritten {
-		return command, "手写的 test 与探测结果不同，未缩窄到单文件，已退回这条命令。"
+	// A configured test that is not the detected default is handwritten, including
+	// when detection found no default at all. Never replace that command.
+	if fromConfig && (scan.DefaultTest == "" || command != scan.DefaultTest) {
+		return command, "手写的 test 优先，未按 --files 缩窄。"
 	}
-	if scan.Vitest && !scan.Jest {
-		return "npx vitest run " + quoted, "已按 --files 缩窄为 npx vitest run。"
-	}
-	if scan.Jest && !scan.Vitest {
-		return "npx jest " + quoted, "已按 --files 缩窄为 npx jest。"
-	}
-	if scan.Vitest && scan.Jest {
-		if hasFile(root, "vitest.config.ts", "vitest.config.js", "vitest.config.mjs", "vitest.config.cjs", "vitest.config.mts") {
-			return "npx vitest run " + quoted, "已按 --files 缩窄为 npx vitest run。"
+	if scan.Vitest || scan.Jest {
+		if bin, note, ok := localNodeRunner(root, scan); ok {
+			return bin + " " + quoted, note
 		}
-		return "npx jest " + quoted, "仓库同时声明了 jest 和 vitest，已按 --files 缩窄为 npx jest。"
+		return command, "仓库声明了 jest 或 vitest，但没有 node_modules/.bin 里的对应二进制，未缩窄，也没有联网安装。"
 	}
 	return command, "无法可靠缩窄到单文件，已退回默认测试命令。"
+}
+
+func localNodeRunner(root string, scan detect.Result) (string, string, bool) {
+	vitestBin, vitestOK := localBin(root, "vitest")
+	jestBin, jestOK := localBin(root, "jest")
+	preferVitest := scan.Vitest && (!scan.Jest || hasFile(root, "vitest.config.ts", "vitest.config.js", "vitest.config.mjs", "vitest.config.cjs", "vitest.config.mts"))
+	if preferVitest && vitestOK {
+		return quoteArg(vitestBin) + " run", "已按 --files 缩窄为本地 vitest，未使用 npx。", true
+	}
+	if scan.Jest && jestOK {
+		return quoteArg(jestBin), "已按 --files 缩窄为本地 jest，未使用 npx。", true
+	}
+	if scan.Vitest && vitestOK {
+		return quoteArg(vitestBin) + " run", "已按 --files 缩窄为本地 vitest，未使用 npx。", true
+	}
+	return "", "", false
+}
+
+func localBin(root, name string) (string, bool) {
+	bin := filepath.Join(root, "node_modules", ".bin", name)
+	info, err := os.Stat(bin)
+	if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+		return "", false
+	}
+	return bin, true
+}
+
+func quoteArg(s string) string {
+	if strings.ContainsAny(s, " \t\"'") {
+		return strconv.Quote(s)
+	}
+	return s
 }
 
 func hasFile(root string, names ...string) bool {

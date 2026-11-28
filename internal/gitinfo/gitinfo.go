@@ -3,9 +3,11 @@ package gitinfo
 
 import (
 	"bytes"
+	"context"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Change is one path in the receipt.
@@ -55,9 +57,7 @@ func Inspect(root string, explicitFiles []string) (Info, error) {
 }
 
 func insideWorkTree(root string) bool {
-	cmd := exec.Command("git", "rev-parse", "--is-inside-work-tree")
-	cmd.Dir = root
-	out, err := cmd.Output()
+	out, err := gitOutput(root, "rev-parse", "--is-inside-work-tree")
 	if err != nil {
 		return false
 	}
@@ -65,7 +65,9 @@ func insideWorkTree(root string) bool {
 }
 
 func gitOutput(root string, args ...string) ([]byte, error) {
-	cmd := exec.Command("git", args...)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = root
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

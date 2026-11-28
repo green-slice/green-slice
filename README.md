@@ -123,7 +123,7 @@ hook 和 MCP 依赖这套退出码，第一版不要改名或改含义。
 | `1` | 验收 `fail`（有命令非零退出） |
 | `2` | 用法错误、内部错误，或未经 `--allow-unverified` 允许的 `unverified` |
 
-`init` 在第二周才安装 Git hook。第一周调用它会说明「第二周实现」并以退出码 `2` 结束，避免看起来像已经装好 hook。
+`green-slice init` 写入一份兜底规则 `.cursor/rules/green-slice.mdc`，并在 git 仓库里询问是否安装 pre-commit。`--yes` 直接安装，`--no-hook` 只写规则。它不复制 Cursor 插件；插件由 Cursor 加载本仓库的 `cursor-plugin/`。没有 hook 时，兜底规则可以被忽略。
 
 ### 配置文件
 
@@ -142,7 +142,7 @@ detected:
   lint_candidates: []
 ```
 
-`verify` 第一周只运行 `test`。`lint` 会写入配置，留给第二周，避免到时改格式。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
+`verify` 只运行 `test`。`lint` 写在配置里，避免以后加检查命令时改格式，这一版不执行它。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
 
 回执写到 `.green-slice/receipt.json`。命令输出截断后写到 `.green-slice/logs/`，不放进回执。这两个路径都应留在本地，根目录 `.gitignore` 已忽略 `.green-slice/`。
 
@@ -162,7 +162,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 
 ### 可选 Git hook
 
-`pre-commit` 读取最近一张回执：若工作区还有未提交改动，且回执缺失、已过期或结果为 `fail`，则拒绝提交。这是和具体 AI 工具无关的最后一道门，默认关闭，由 `green-slice init` 按询问安装。
+`pre-commit` 调用 `green-slice hook pre-commit`，不自己跑测试。工作区没有未提交改动时直接放行。有未提交改动时，回执缺失、已过期或结果为 `fail` 则拒绝提交。过期指 `git_head` 与当前 `HEAD` 不同，或当前改动文件的路径集合与回执 `files_changed` 不同。两边都还没有 commit 时，`git_head` 同为 null，不算过期。新鲜的 `unverified` 可以提交。同一文件在验收之后又改了内容，路径集合没变，这一版 hook 仍会放行；内容是否变化留到第三周再比。这是和具体 AI 工具无关的最后一道门，默认关闭，由 `green-slice init` 按询问安装。安装位置来自 `git rev-parse --git-path hooks`。设置了 `core.hooksPath` 时写到那个目录，不写进不会生效的 `.git/hooks`。`.git` 是文件的 worktree 同样装到 git 实际使用的目录。已有别人的 pre-commit 时不覆盖。hook 里写入安装时解析到的 `green-slice` 绝对路径；解析失败时才依赖 PATH，并提示把命令加入 PATH。
 
 ## 回执格式
 
@@ -215,8 +215,9 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 
 - 通过 `package-lock.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` / `bun.lockb` 判断包管理器；都没有则记录为未知，不臆造。
 - 读取 `package.json` 的 `scripts`。测试命令优先级：`test`、`test:unit`、`test:ci`。检查命令优先级：`lint`、`typecheck`、`types`。
-- 若存在针对单文件的惯用写法（如 `npx vitest run <file>` 或 `npx jest <file>`），`verify --files` 可以改用窄命令；不确定时退回默认 `test` 脚本。
+- 若仓库声明了 jest 或 vitest，并且 `node_modules/.bin/` 里已经有对应的可执行文件，`verify --files` 可以改用这条本地命令。没有可执行文件时不缩窄，也不用 `npx` 去联网安装。手写的 `test` 与探测默认不同时，`--files` 不替换它。命令恰好是 `pytest` 时，只把文件路径追加到后面。不确定时退回默认 `test`。
 - 不用全局安装的、仓库未声明的测试运行器。
+- 验收命令按空白和引号拆开后直接执行，不经过 shell。不支持 `&&`、管道、环境变量前缀和 glob。需要这种写法时，把它们放进仓库自己的脚本，再让 `test` 指向那个脚本。
 
 **Python**
 
@@ -300,7 +301,7 @@ green-slice/
 
 **第一周：引擎和写法。** 写清方法论文档与回执格式；完成 CLI 的 `detect` / `verify` / `receipt`；用若干假仓库做自测。详见 [docs/week-1.md](docs/week-1.md)。
 
-**第二周：装进日常工具。** 开工前先核查复测 issue [#2](https://github.com/jinchezuo/green-slice/issues/2)，问题 1 和问题 2 先于 `init`。然后完成 `init`、可选 Git hook，以及 Cursor 插件（Skill、规则、MCP）；让模型在准备结束时必须调用验收工具，并在提交前能被 Git hook 拦住。详见 [docs/week-1.md](docs/week-1.md) 的「复测账」。
+**第二周：装进日常工具。** 先处理复测 issue [#2](https://github.com/jinchezuo/green-slice/issues/2) 里会破坏手写优先和不联网承诺的问题，再完成 `init`、可选 Git hook，以及 Cursor 插件（Skill、规则、MCP）。详见 [docs/week-2.md](docs/week-2.md)。
 
 **第三周：用真项目打磨。** 在自己的真实 Node / Python 仓库里跑，专门处理命令探测错误、单文件测试缩窄失败、超时，以及 Git hook 误拦或漏拦。补齐失败时的说明质量。
 

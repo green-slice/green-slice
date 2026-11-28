@@ -1,0 +1,9 @@
+---
+description: 改项目源码的回合结束前必须用 green-slice 验收
+alwaysApply: true
+---
+
+改项目源码的回合，结束前必须调用 MCP 工具 green-slice 的 verify。
+结果为 fail 时只修这一步，不要扩大范围。
+结果为 unverified 时必须把原因告诉使用者。
+Cursor 没有公开的 Stop 事件。这条规则不能拦住一个不调用工具的回合。没有 Git hook 时，约束会变弱。

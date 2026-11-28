@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "green-slice": {
+      "command": "green-slice",
+      "args": ["mcp"]
+    }
+  }
+}

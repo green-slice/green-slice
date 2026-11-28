@@ -9,7 +9,9 @@ const rootHelp = `green-slice — 对当前仓库做小步验收
   detect     探测测试与检查命令，写入 .green-slice.yml
   verify     运行 test 并写出回执
   receipt    打印最近一次回执
-  init       安装 Git hook（第二周实现）
+  init       写入兜底规则，并可选安装 Git hook
+  hook       给 pre-commit 用，检查最近一张回执
+  mcp        在标准输入输出上提供 detect、verify、receipt
 
 全局参数:
   --cwd DIR       项目根目录，默认当前目录。没有 git 也可以。
@@ -49,7 +51,7 @@ const detectHelp = `green-slice detect — 探测当前仓库已有的测试和�
              timeout_seconds、allow_install、allow_full_build 都会保留。
 
 探测只读仓库里的文件，不访问网络，也不安装依赖。
-第一周 verify 只运行 test；lint 会写入配置，留给第二周。
+verify 只运行 test；lint 会写入配置，这一版不执行。
 
 成功示例:
   green-slice detect
@@ -73,9 +75,9 @@ const verifyHelp = `green-slice verify — 按 .green-slice.yml 运行 test，�
 
 参数:
   --slice TEXT          必填。这一小步的一句话意图
-  --files A,B           逗号分隔的文件。能缩窄才缩窄：命令恰好是 pytest 时追加路径；
-                        仓库声明了 jest 或 vitest 时改用对应的单文件命令。
-                        判断不了就跑默认 test，并在回执 notes 里说明
+  --files A,B           逗号分隔的文件。命令恰好是 pytest 时追加路径。
+                        jest / vitest 只在 node_modules/.bin 里已有二进制时改用本地命令，不用 npx。
+                        手写 test 与探测默认不同时不替换。判断不了就跑默认 test，并在 notes 里说明
   --allow-unverified    结果仍是 unverified，但退出码为 0
 
 成功示例:
@@ -121,21 +123,73 @@ const receiptHelp = `green-slice receipt — 打印最近一次回执
   若回执是 fail，只修这一小步后再 verify。不要扩大范围。
 `
 
-const initHelp = `green-slice init — 安装可选 Git hook（第二周实现）
+const initHelp = `green-slice init — 写入兜底规则，并可选安装 Git hook
 
 用法:
-  green-slice init
+  green-slice init [--yes | --no-hook]
 
-第一周不会安装 hook，也不会写 Cursor 插件文件。
-调用它会说明「第二周实现」并以退出码 2 结束，避免看起来像已经装好。
+不复制 Cursor 插件。插件由 Cursor 加载本仓库的 cursor-plugin/。
+init 只写入 .cursor/rules/green-slice.mdc。没有 hook 时，这条规则可以被忽略。
+
+参数:
+  --yes       在 git 仓库里安装 pre-commit，不询问
+  --no-hook   只写规则，不安装 hook
+
+已有别人的 pre-commit 时不覆盖，退出码 2。
 
 成功示例:
-  （第二周才会有。）
+  green-slice init --yes
+  # 写入规则，并安装会调用 green-slice hook pre-commit 的 hook
+
+  green-slice init
+  # 询问是否安装。回答 n 或直接回车：只写规则，退出码 0
 
 失败示例:
-  green-slice init
-  # 退出码 2。下一步：本周直接使用 detect、verify、receipt
+  green-slice init --yes
+  # 若 .git/hooks/pre-commit 已是别的脚本，退出码 2，文件保持原样。
+  # 下一步：把 green-slice hook pre-commit 加进现有 hook，或移走该文件后再 --yes
 
 下一步:
-  green-slice detect
+  改完代码后运行 green-slice verify --slice "这一小步要做什么"
+`
+
+const hookHelp = `green-slice hook pre-commit — 提交前检查最近一张回执
+
+用法:
+  green-slice hook pre-commit
+
+有未提交改动时，下面三种情况拒绝提交，退出码 2：
+  没有回执
+  回执 result 是 fail
+  回执过期：HEAD 变了，或改动文件集合与回执不一致
+
+新鲜的 unverified 放行。工作区干净也放行。这个命令不跑测试。
+
+成功示例:
+  green-slice hook pre-commit
+  # 回执仍然有效，退出码 0
+
+失败示例:
+  green-slice hook pre-commit
+  # 没有回执时退出码 2。
+  # 下一步：green-slice verify --slice "这一小步要做什么"
+`
+
+const mcpHelp = `green-slice mcp — 给 Cursor 插件用的 MCP 服务
+
+用法:
+  green-slice mcp
+
+从标准输入读取 JSON-RPC。每条消息是一行 JSON，消息内部不能再换行。读端仍接受旧的 Content-Length 帧。
+工具只有 detect、verify、receipt，内部调用同一条 CLI 逻辑，不另跑一套测试。
+verify 的 slice 必填。单条命令默认 60 秒超时。
+
+成功示例:
+  green-slice mcp
+  # 由 Cursor 按 mcp.json 启动。verify 返回的文本是回执 JSON
+
+失败示例:
+  green-slice mcp --cwd /tmp
+  # mcp 不接受业务参数，cwd 放在工具参数里。退出码 2。
+  # 下一步：运行 green-slice mcp，不要加其它参数
 `

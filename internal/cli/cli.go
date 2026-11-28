@@ -12,6 +12,9 @@ import (
 	"time"
 
 	"github.com/green-slice/green-slice/internal/detect"
+	"github.com/green-slice/green-slice/internal/gitinfo"
+	"github.com/green-slice/green-slice/internal/hook"
+	"github.com/green-slice/green-slice/internal/mcp"
 	"github.com/green-slice/green-slice/internal/receipt"
 	"github.com/green-slice/green-slice/internal/verify"
 )
@@ -25,6 +28,7 @@ const (
 var (
 	stdout io.Writer = os.Stdout
 	stderr io.Writer = os.Stderr
+	stdin  io.Reader = os.Stdin
 )
 
 // Main runs the CLI and returns the process exit code.
@@ -55,8 +59,12 @@ func Main(args []string) int {
 		return cmdReceipt(g, rest)
 	case "init":
 		return cmdInit(g, rest)
+	case "hook":
+		return cmdHook(g, rest)
+	case "mcp":
+		return cmdMCP(rest)
 	default:
-		fmt.Fprintf(stderr, "未知命令 %q。下一步：运行 green-slice --help 查看 detect、verify、receipt。\n", cmd)
+		fmt.Fprintf(stderr, "未知命令 %q。下一步：运行 green-slice --help 查看 detect、verify、receipt、init。\n", cmd)
 		return exitUsage
 	}
 }
@@ -117,10 +125,16 @@ func takeValue(args []string, i int, raw, name string) (string, int, error) {
 		if v == "" {
 			return "", 0, fmt.Errorf("%s 缺少取值", name)
 		}
+		if strings.HasPrefix(v, "-") {
+			return "", 0, fmt.Errorf("%s 的取值不能以 - 开头（收到 %s）。下一步：用一句普通的话，例如 %s \"给登录接口加上限流\"", name, v, name)
+		}
 		return v, 0, nil
 	}
 	if i+1 >= len(args) {
 		return "", 0, fmt.Errorf("%s 缺少取值", name)
+	}
+	if strings.HasPrefix(args[i+1], "-") {
+		return "", 0, fmt.Errorf("%s 的取值不能以 - 开头（收到 %s）。下一步：用一句普通的话，例如 %s \"给登录接口加上限流\"", name, args[i+1], name)
 	}
 	return args[i+1], 1, nil
 }
@@ -274,14 +288,103 @@ func cmdInit(g globals, rest []string) int {
 		fmt.Fprint(stdout, initHelp)
 		return exitOK
 	}
+	yes, noHook := false, false
 	for _, a := range rest {
-		if a == "-h" || a == "--help" {
+		switch a {
+		case "--yes":
+			yes = true
+		case "--no-hook":
+			noHook = true
+		case "-h", "--help":
 			fmt.Fprint(stdout, initHelp)
+			return exitOK
+		default:
+			fmt.Fprintf(stderr, "init 不认识参数 %s。下一步：运行 green-slice init --help\n", a)
+			return exitUsage
+		}
+	}
+	if yes && noHook {
+		fmt.Fprint(stderr, "--yes 和 --no-hook 不能同时使用。下一步：安装 hook 用 --yes，跳过 hook 用 --no-hook。\n")
+		return exitUsage
+	}
+	root := g.cwd
+	info, err := os.Stat(root)
+	if err != nil || !info.IsDir() {
+		fmt.Fprintf(stderr, "找不到目录 %s。下一步：用 --cwd 指向项目根目录。\n", root)
+		return exitUsage
+	}
+	if err := hook.WriteRule(root); err != nil {
+		fmt.Fprintf(stderr, "内部错误：%v\n下一步：确认项目目录可写。\n", err)
+		return exitUsage
+	}
+	gitState, err := gitinfo.Inspect(root, nil)
+	if err != nil {
+		fmt.Fprintf(stderr, "内部错误：读取 git 状态失败：%v\n", err)
+		return exitUsage
+	}
+	if noHook || !gitState.InRepo {
+		if !gitState.InRepo {
+			fmt.Fprint(stdout, "已写入 .cursor/rules/green-slice.mdc。这里不是 git 仓库，没有安装 hook。下一步：在 git 仓库根目录运行 green-slice init --yes\n")
+			return exitOK
+		}
+		fmt.Fprint(stdout, "已写入 .cursor/rules/green-slice.mdc。按 --no-hook 跳过了 hook。没有 hook 时，这条规则可以被忽略。\n")
+		return exitOK
+	}
+	if !yes {
+		fmt.Fprint(stderr, "要安装 pre-commit hook 吗？它会在回执缺失、过期或 fail 时拒绝提交。[y/N] ")
+		var answer string
+		if _, err := fmt.Fscanln(stdin, &answer); err != nil {
+			answer = ""
+		}
+		answer = strings.TrimSpace(strings.ToLower(answer))
+		yes = answer == "y" || answer == "yes"
+		if !yes {
+			fmt.Fprint(stdout, "已写入 .cursor/rules/green-slice.mdc。未安装 hook。没有 hook 时，这条规则可以被忽略。\n")
 			return exitOK
 		}
 	}
-	fmt.Fprint(stderr, "init 将在第二周实现：安装 Git hook 与 Cursor 插件说明。本周请直接使用 detect、verify、receipt。下一步：在项目根目录运行 green-slice detect\n")
-	return exitUsage
+	msg, code := hook.Install(root)
+	fmt.Fprint(stdout, "已写入 .cursor/rules/green-slice.mdc。\n")
+	if code == 0 {
+		fmt.Fprint(stdout, msg)
+	} else {
+		fmt.Fprint(stderr, msg)
+	}
+	return code
+}
+
+func cmdHook(g globals, rest []string) int {
+	if g.help || (len(rest) == 1 && (rest[0] == "-h" || rest[0] == "--help")) {
+		fmt.Fprint(stdout, hookHelp)
+		return exitOK
+	}
+	if len(rest) != 1 || rest[0] != "pre-commit" {
+		fmt.Fprint(stderr, "只实现了 hook pre-commit。下一步：由 git 调用，或运行 green-slice hook pre-commit\n")
+		return exitUsage
+	}
+	msg, code := hook.Check(g.cwd)
+	if code == 0 {
+		fmt.Fprint(stdout, msg)
+	} else {
+		fmt.Fprint(stderr, msg)
+	}
+	return code
+}
+
+func cmdMCP(rest []string) int {
+	for _, a := range rest {
+		if a == "-h" || a == "--help" {
+			fmt.Fprint(stdout, mcpHelp)
+			return exitOK
+		}
+		fmt.Fprintf(stderr, "mcp 不认识参数 %s。下一步：运行 green-slice mcp --help\n", a)
+		return exitUsage
+	}
+	if err := mcp.Serve(stdin, stdout); err != nil && err != io.EOF {
+		fmt.Fprintf(stderr, "内部错误：%v\n下一步：确认客户端按一行一条 JSON 发送 MCP 消息。\n", err)
+		return exitUsage
+	}
+	return exitOK
 }
 
 func splitFiles(value string) []string {

@@ -109,11 +109,11 @@ go test ./...
 - `verify --json` 的字段就是 schema 里的那一组：`schema_version`、`slice`、`repo_root`、`created_at`、`git_head`、`files_changed`、`commands`（`cmd`、`cwd`、`exit_code`、`duration_ms`、`timed_out`）、`result`、`unverified_reason`、`notes`。
 - 退出码：`0` 是 `pass`，或带了 `--allow-unverified` 的 `unverified`；`1` 是 `fail`；`2` 是用法错误、内部错误，或未经允许的 `unverified`。
 - `verify` 必填 `--slice`。第一周只跑 `test`，不跑 `lint`。
-- `init` 仍是未实现：打印「第二周实现」，退出码 `2`。
+- 第一周结束时 `init` 仍是未实现。第二周的实际行为见 [week-2.md](week-2.md)。
 
 ### 已知偏差
 
-- 单文件缩窄只在命令恰好是 `pytest` 时追加路径。仓库声明了 jest 或 vitest，且 `test` 没有被改成另一条手写命令时，才改用 `npx jest` 或 `npx vitest run`。`pytest -q` 这种带参数的命令不缩窄，退回默认命令并写进 `notes`。
+- 单文件缩窄只在命令恰好是 `pytest` 时追加路径。仓库声明了 jest 或 vitest，且 `node_modules/.bin` 里有对应二进制、`test` 也没有被改成另一条手写命令时，才改用本地二进制。不用 `npx`。`pytest -q` 这种带参数的命令不缩窄，退回默认命令并写进 `notes`。
 - 没有 lockfile 时不会把 Node 脚本猜成 `npm test`。
 - `detect` 会重写 `.green-slice.yml`，不保留原来的注释。
 - schema 里的 `language_unsupported` 和 `user_skipped` 第一周不会写出。空目录且没有手写 `test` 时用 `detect_failed`；语言能识别但没有命令时用 `no_test_command`。
@@ -128,4 +128,4 @@ MacBook 复测确认第一周完成标准已经达到。复测里新发现的问
 2. 接着处理问题 3 和问题 4。`TestRunSuccess` 的 1 秒超时在本机首跑偶发失败；命令不经 shell，不支持 `&&`、管道、环境变量前缀和 glob，这一点还没写进 README。
 3. issue 里的其余记录项（参数吞值、`--files` 与 `files_changed`、许可和模块路径、并发写 `.tmp`、缺二进制时的 `detect_failed`）先核对是否仍成立，再决定改不改。
 
-这张账在问题 1 和问题 2 修完并补上回归测试之前，视为未结。
+问题 1 到 4 的处理记在 [week-2.md](week-2.md)。这张 GitHub issue 仍由人工关闭。
