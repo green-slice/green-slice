@@ -1,3 +1,5 @@
+> Process journal, kept in Chinese. For the English overview, see the [README](../README.md).
+
 # 第二周：装进日常工具
 
 目标：复测里会让手写命令被换掉、或让 `npx` 联网安装的问题已经修掉。可选的 Git hook 和 Cursor 插件都只调用同一条 CLI。没有做 Stop 钩子，也没有开始跑 `lint`。

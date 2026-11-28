@@ -1,38 +1,40 @@
-# 三个公开示例
+English | [简体中文](examples.zh-CN.md)
 
-这三个目录就在本仓库里，克隆之后可以照着跑。先按 [README](../README.md) 编译出 `green-slice`。下面的命令在仓库根目录执行。
+# Three public examples
 
-`detect` 和 `verify` 的结果以下面为准。这些目录属于 green-slice 自己的 git 仓库，回执里的 `files_changed` 是整个仓库的脏路径，不限于示例目录，所以这里不贴一份会随工作区变化的完整回执。
+These three directories live in this repository; after cloning you can run them as shown. First build `green-slice` per the [README](../README.md). Run the commands below from the repository root.
+
+The `detect` and `verify` outcomes below are authoritative. These directories belong to green-slice's own git repository, so a receipt's `files_changed` covers the whole repository's dirty paths, not just the example directory — that is why no full receipt (which would vary with the workspace) is pasted here.
 
 ## testdata/node-pass
 
-`package.json` 里的 `test` 是 `node -e "process.exit(0)"`。
+The `test` script in `package.json` is `node -e "process.exit(0)"`.
 
 ```bash
 ./green-slice --cwd testdata/node-pass detect
-./green-slice --cwd testdata/node-pass verify --slice "跑通过的 Node 示例"
+./green-slice --cwd testdata/node-pass verify --slice "Run the passing Node example"
 ```
 
-`detect` 写出 `test: npm test`，语言是 `node`，包管理器是 `npm`。`verify` 运行 `npm test`，结果 `pass`，退出码 0。需要本机有 `node` 和 `npm`。
+`detect` writes `test: npm test`, language `node`, package manager `npm`. `verify` runs `npm test`, result `pass`, exit code 0. Requires `node` and `npm` on the machine.
 
 ## testdata/node-fail
 
-`package.json` 里的 `test` 是 `node -e "process.exit(1)"`。
+The `test` script in `package.json` is `node -e "process.exit(1)"`.
 
 ```bash
 ./green-slice --cwd testdata/node-fail detect
-./green-slice --cwd testdata/node-fail verify --slice "跑失败的 Node 示例"
+./green-slice --cwd testdata/node-fail verify --slice "Run the failing Node example"
 ```
 
-`detect` 同样写出 `test: npm test`。`verify` 运行 `npm test`，结果 `fail`，退出码 1。标准错误会要求只修这一小步，然后重新运行 `verify`。需要本机有 `node` 和 `npm`。
+`detect` likewise writes `test: npm test`. `verify` runs `npm test`, result `fail`, exit code 1. Stderr (currently in Chinese) demands fixing only this small step, then running `verify` again. Requires `node` and `npm` on the machine.
 
 ## testdata/python-pass
 
-这个目录没有 pytest。`pyproject.toml` 只声明了项目，验收命令来自 `Makefile` 的 `test` 目标，实际是 `python3 -m unittest`。
+This directory has no pytest. `pyproject.toml` only declares the project; the verification command comes from the Makefile's `test` target, which is actually `python3 -m unittest`.
 
 ```bash
 ./green-slice --cwd testdata/python-pass detect
-./green-slice --cwd testdata/python-pass verify --slice "跑通过的 Python 示例"
+./green-slice --cwd testdata/python-pass verify --slice "Run the passing Python example"
 ```
 
-`detect` 写出 `test: make test`，语言是 `python`。`verify` 运行 `make test`，结果 `pass`，退出码 0。需要本机有 `make` 和 `python3`。
+`detect` writes `test: make test`, language `python`. `verify` runs `make test`, result `pass`, exit code 0. Requires `make` and `python3` on the machine.
