@@ -21,6 +21,9 @@
 | 2026-11-29 01:39 | 同上 | 验收后只改 `test/text.test.mjs` 的一行注释，再跑 `hook pre-commit` | 退出码 2 | 文案是内容与验收时不一致。注释已还原，没有提交，也没有推送。 |
 | 2026-11-29 02:47 | 同上 | 把一条断言临时改错，再 `verify --slice "确认英文判断仍把学术句子当成英文"` | `fail`，退出码 1 | 命令仍是 `pnpm test`，14363 毫秒。断言已还原。随后 hook 因 fail 拒绝，退出码 2。 |
 | 2026-11-29 02:48 | [pallets/click](https://github.com/pallets/click) `08b803c` | `verify --slice "只验收 Click 的 parser 测试" --files tests/test_parser.py` | `pass`，退出码 0 | 命令是 `.venv/bin/pytest tests/test_parser.py`，203 毫秒。浅克隆，没有推送。 |
+| 2026-11-29 02:55 | [pallets/itsdangerous](https://github.com/pallets/itsdangerous) `672971d` | 只改 `tests/test_itsdangerous/test_signer.py` 的一行注释，还没有回执，就跑 `hook pre-commit` | 退出码 2 | 文案是没有回执。浅克隆，没有推送。 |
+| 2026-11-29 02:55 | 同上 | `verify --slice "先验收 signer 测试" --files tests/test_itsdangerous/test_signer.py` | `pass`，退出码 0 | 命令是 `.venv/bin/pytest tests/test_itsdangerous/test_signer.py`，166 毫秒。 |
+| 2026-11-29 02:55 | 同上 | 把那行注释再改一次，再 `verify --slice "注释改过后再验一轮 signer" --files tests/test_itsdangerous/test_signer.py` | `pass`，退出码 0 | 164 毫秒，命令仍是缩窄后的 pytest。注释已还原。 |
 
 `detect` 写出 `test: pnpm test`，语言 `node`，包管理器 `pnpm`。`verify` 跑的就是 `pnpm test`，15954 毫秒，退出码 0。当时的脏路径只有这次探测写出的 `.green-slice.yml`。随后 `hook pre-commit` 退出码 0：回执是新鲜的 `pass`，允许提交。
 
@@ -160,6 +163,53 @@ Click 上这次缩窄成功的回执：
 ```
 
 `dsh-interpret` 的 `pnpm test` 仍然不能按 `--files` 缩窄。这次缩窄成功发生在 Click：本地 `.venv/bin/pytest` 被识别，`--files tests/test_parser.py` 附了上去，203 毫秒，不是全量。两个远端都没有新提交。
+
+itsdangerous 这次换的是新仓库，提交 `672971d`。云环境的 git 凭据读不到私人的课程仓库，所以样本用的是这个公开仓库。没有推送。
+
+没有回执时，工作区只有那一行注释是脏的。`hook pre-commit` 退出码 2，原文是：
+
+```text
+没有回执，拒绝提交。下一步：先运行 green-slice verify --slice "这一小步要做什么"
+```
+
+第一轮验收（`repo_root` 和 `content_hash` 用占位）。`files_changed` 共 1035 条，下面只留产品路径；另外 1033 条都在 `.venv/`，因为这个仓库的 `.gitignore` 没有忽略它：
+
+```json
+{
+  "schema_version": 2,
+  "slice": "先验收 signer 测试",
+  "repo_root": "<itsdangerous>",
+  "created_at": "2026-11-28T18:55:38Z",
+  "git_head": "672971d66a2ef9f85151e53283113f33d642dabd",
+  "content_hash": "<64位十六进制>",
+  "files_changed": [
+    { "path": "tests/test_itsdangerous/test_signer.py", "action": "modified" },
+    { "path": ".green-slice.yml", "action": "added" },
+    { "path": ".venv/…", "action": "added", "count": 1033 }
+  ],
+  "commands": [
+    {
+      "cmd": ".venv/bin/pytest tests/test_itsdangerous/test_signer.py",
+      "cwd": ".",
+      "exit_code": 0,
+      "duration_ms": 166,
+      "timed_out": false
+    }
+  ],
+  "result": "pass",
+  "unverified_reason": null,
+  "notes": [
+    "发现 uv.lock，只记录环境，不执行安装。",
+    "已把 --files 附加到 pytest。"
+  ]
+}
+```
+
+上面的 `count` 不是回执字段，只是这里用来省略 `.venv` 路径。
+
+把注释改成另一句后再验一轮，结果仍是 `pass`，退出码 0。`created_at` 是 `2026-11-28T18:55:55Z`，命令相同，164 毫秒，备注相同，脏路径仍是那两个产品文件加 1033 条 `.venv`。注释已还原，`git diff` 为空。远端没有新提交。
+
+`.venv` 被整目录算进回执，是这次碰到的摩擦。先记在这里，不改规则。
 
 ## 还没碰到
 
