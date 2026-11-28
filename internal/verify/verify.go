@@ -185,7 +185,7 @@ func narrow(root, command string, fromConfig bool, scan detect.Result, files []s
 	if quoted == "" {
 		return command, ""
 	}
-	if strings.TrimSpace(command) == "pytest" {
+	if pytestCommand(command) {
 		return command + " " + quoted, "已把 --files 附加到 pytest。"
 	}
 	// A configured test that is not the detected default is handwritten, including
@@ -200,6 +200,18 @@ func narrow(root, command string, fromConfig bool, scan detect.Result, files []s
 		return command, "仓库声明了 jest 或 vitest，但没有 node_modules/.bin 里的对应二进制，未缩窄，也没有联网安装。"
 	}
 	return command, "无法可靠缩窄到单文件，已退回默认测试命令。"
+}
+
+func pytestCommand(command string) bool {
+	command = strings.TrimSpace(command)
+	if command == "" || strings.ContainsAny(command, " \t") {
+		return false
+	}
+	base := command
+	if i := strings.LastIndexAny(command, `/\`); i >= 0 {
+		base = command[i+1:]
+	}
+	return base == "pytest"
 }
 
 func localNodeRunner(root string, scan detect.Result) (string, string, bool) {

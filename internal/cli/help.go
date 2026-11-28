@@ -75,7 +75,7 @@ const verifyHelp = `green-slice verify — 按 .green-slice.yml 运行 test，�
 
 参数:
   --slice TEXT          必填。这一小步的一句话意图
-  --files A,B           逗号分隔的文件。命令恰好是 pytest 时追加路径。
+  --files A,B           逗号分隔的文件。命令是 pytest，或路径最后一段是 pytest 时追加路径。
                         jest / vitest 只在 node_modules/.bin 里已有二进制时改用本地命令，不用 npx。
                         手写 test 与探测默认不同时不替换。判断不了就跑默认 test，并在 notes 里说明
   --allow-unverified    结果仍是 unverified，但退出码为 0

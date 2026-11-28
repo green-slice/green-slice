@@ -19,6 +19,17 @@ func TestNarrowPytestExactCommand(t *testing.T) {
 	}
 }
 
+func TestNarrowLocalVenvPytest(t *testing.T) {
+	got, note := narrow(t.TempDir(), ".venv/bin/pytest", true, detect.Result{DefaultTest: ".venv/bin/pytest"}, []string{"tests/test_a.py"})
+	if got != ".venv/bin/pytest tests/test_a.py" {
+		t.Fatalf("got %q note %s", got, note)
+	}
+	got, note = narrow(t.TempDir(), "venv/bin/pytest", false, detect.Result{DefaultTest: "venv/bin/pytest"}, []string{"tests/test_a.py"})
+	if got != "venv/bin/pytest tests/test_a.py" {
+		t.Fatalf("got %q note %s", got, note)
+	}
+}
+
 func TestNarrowLeavesPytestWithArgs(t *testing.T) {
 	got, note := narrow(t.TempDir(), "pytest -q", false, detect.Result{DefaultTest: "pytest -q"}, []string{"tests/test_ok.py"})
 	if got != "pytest -q" {

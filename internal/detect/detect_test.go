@@ -70,6 +70,38 @@ func TestPythonPytest(t *testing.T) {
 	assertReport(t, file, res)
 }
 
+func TestPythonUsesLocalVenvPytest(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "pyproject.toml", "[project]\nname = \"demo\"\ndependencies = [\"pytest\"]\n")
+	writeFile(t, dir, "uv.lock", "")
+	bin := filepath.Join(dir, ".venv", "bin", "pytest")
+	if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file, res := apply(t, dir, false)
+	test, _ := file.TestValue()
+	if test != ".venv/bin/pytest" {
+		t.Fatalf("test %q candidates %v", test, res.TestCandidates)
+	}
+}
+
+func TestPythonUvWithoutVenvExplains(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "pyproject.toml", "[project]\nname = \"demo\"\ndependencies = [\"pytest\"]\n")
+	writeFile(t, dir, "uv.lock", "")
+	_, res := apply(t, dir, false)
+	if res.DefaultTest != "pytest" {
+		t.Fatalf("default %q", res.DefaultTest)
+	}
+	joined := strings.Join(res.Notes, "\n")
+	if !strings.Contains(joined, "没有执行安装") {
+		t.Fatalf("notes %v", res.Notes)
+	}
+}
+
 func TestPythonEmpty(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, "pyproject.toml", "[project]\nname = \"empty\"\nversion = \"0.0.1\"\n")

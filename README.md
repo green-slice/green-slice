@@ -216,14 +216,14 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 
 - 通过 `package-lock.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` / `bun.lockb` 判断包管理器；都没有则记录为未知，不臆造。
 - 读取 `package.json` 的 `scripts`。测试命令优先级：`test`、`test:unit`、`test:ci`。检查命令优先级：`lint`、`typecheck`、`types`。
-- 若仓库声明了 jest 或 vitest，并且 `node_modules/.bin/` 里已经有对应的可执行文件，`verify --files` 可以改用这条本地命令。没有可执行文件时不缩窄，也不用 `npx` 去联网安装。手写的 `test` 与探测默认不同时，`--files` 不替换它。命令恰好是 `pytest` 时，只把文件路径追加到后面。不确定时退回默认 `test`。
+- 若仓库声明了 jest 或 vitest，并且 `node_modules/.bin/` 里已经有对应的可执行文件，`verify --files` 可以改用这条本地命令。没有可执行文件时不缩窄，也不用 `npx` 去联网安装。手写的 `test` 与探测默认不同时，`--files` 不替换它。命令恰好是 `pytest`，或路径最后一段是 `pytest`（例如 `.venv/bin/pytest`）时，只把文件路径追加到后面。不确定时退回默认 `test`。
 - 不用全局安装的、仓库未声明的测试运行器。
 - 验收命令按空白和引号拆开后直接执行，不经过 shell。不支持 `&&`、管道、环境变量前缀和 glob。需要这种写法时，把它们放进仓库自己的脚本，再让 `test` 指向那个脚本。
 
 **Python**
 
 - 读取 `pyproject.toml`、`pytest.ini`、`setup.cfg`、`tox.ini`。
-- 若配置或依赖里能看到 pytest，默认 `pytest`；`verify --files` 可以把文件路径传给 pytest。
+- 若配置或依赖里能看到 pytest，默认 `pytest`。已经有可执行的 `.venv/bin/pytest` 或 `venv/bin/pytest` 时，用这个本地文件，不改成会安装依赖的 `uv run` 或 `poetry run`。没有本地文件时仍写 `pytest`，并在说明里写明没有执行安装。只认 Unix 的 `bin/pytest`，不认 Windows 虚拟环境的 `Scripts\pytest.exe`。`verify --files` 会把文件路径追加到 `pytest` 和这两种本地路径后面。
 - 若 `pyproject.toml` 的 scripts 或 Makefile 里已有 `test` / `lint` / `check`，优先用项目自己的入口。
 - 识别 `uv.lock`、`poetry.lock`、`Pipfile.lock` 只为了在回执里注明环境，不自动执行 `poetry install`。
 

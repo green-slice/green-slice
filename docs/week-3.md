@@ -25,3 +25,45 @@
 工作区干净时不看回执，直接放行。
 
 `verify` 和 hook 都在所给目录下读写 `.green-slice/receipt.json`。在子目录里验收会把回执写到那个子目录，仓库根的 hook 读不到。在仓库根运行，或用 `--cwd` 指向仓库根。
+
+## 在 Click 上试跑
+
+本机 `~/Projects/click` 的 remote 是 `https://github.com/pallets/click.git`。云环境读不到那份工作区，试跑用的是这个 remote 的浅克隆，提交 `08b803cf32ceb2ae6a772c62d5da42757a897d44`。没有改 Click 自己的代码。
+
+`detect` 认出 Python、`uv` 和 `pytest`。仓库里没有 `.venv`，`PATH` 里也没有 `pytest`。`verify` 的结果是 `unverified` / `detect_failed`，退出码 2。命令没有启动，所以没有碰到单文件缩窄或超时。随后 `hook pre-commit` 退出码 0：回执是新鲜的 `unverified`，按现有规则放行，不是漏拦。`--slice=-文本` 和 hooks 目录的 git 超时这次也没碰到。
+
+这次补上的说明：有 `uv.lock`、`poetry.lock` 或 `Pipfile.lock`，但没有可执行的 `.venv/bin/pytest` 或 `venv/bin/pytest` 时，仍不安装依赖，并写明没有改成 `uv run` 或 `poetry run`。本地虚拟环境里已经有可执行的 pytest 时，默认命令改成这个文件。只认 Unix 的 `bin/pytest`，不认 Windows 虚拟环境的 `Scripts\pytest.exe`。`verify --files` 会把文件路径追加到 `pytest`、`.venv/bin/pytest` 和 `venv/bin/pytest` 后面；带参数的命令仍不缩窄。
+
+回执里的 `repo_root` 换成了占位路径：
+
+```json
+{
+  "schema_version": 2,
+  "slice": "在 Click 仓库上试跑探测到的测试",
+  "repo_root": "<click>",
+  "created_at": "2026-11-28T11:32:25Z",
+  "git_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "content_hash": "<64位十六进制>",
+  "files_changed": [
+    { "path": ".green-slice.yml", "action": "added" }
+  ],
+  "commands": [
+    {
+      "cmd": "pytest",
+      "cwd": ".",
+      "exit_code": null,
+      "duration_ms": 0,
+      "timed_out": false
+    }
+  ],
+  "result": "unverified",
+  "unverified_reason": "detect_failed",
+  "notes": [
+    "发现 uv.lock，只记录环境，不执行安装。",
+    "默认测试命令是 pytest，但没有可执行的 .venv/bin/pytest 或 venv/bin/pytest。没有执行安装，也没有改成会安装依赖的 uv run 或 poetry run。",
+    "无法启动命令 \"pytest\"：exec: \"pytest\": executable file not found in $PATH。下一步：确认命令存在，或在 .green-slice.yml 里改掉 test。"
+  ]
+}
+```
+
+`content_hash` 跟那次工作区绑定，换一台机器会不同，上面用占位符，不要照抄。

@@ -67,9 +67,25 @@ func scanPython(root string) pythonScan {
 		}
 	}
 	if pytestSeen {
+		if bin, ok := localPytest(root); ok {
+			out.tests = append(out.tests, bin)
+		} else if out.packageManager == "uv" || out.packageManager == "poetry" || out.packageManager == "pip" {
+			out.notes = append(out.notes, "默认测试命令是 pytest，但没有可执行的 .venv/bin/pytest 或 venv/bin/pytest。没有执行安装，也没有改成会安装依赖的 uv run 或 poetry run。")
+		}
 		out.tests = append(out.tests, "pytest")
 	}
 	return out
+}
+
+func localPytest(root string) (string, bool) {
+	for _, rel := range []string{".venv/bin/pytest", "venv/bin/pytest"} {
+		info, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel)))
+		if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+			continue
+		}
+		return rel, true
+	}
+	return "", false
 }
 
 func pythonPackageManager(root string) (string, []string) {
