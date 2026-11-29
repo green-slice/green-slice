@@ -24,6 +24,12 @@
 | 2026-11-29 02:55 | [pallets/itsdangerous](https://github.com/pallets/itsdangerous) `672971d` | 只改 `tests/test_itsdangerous/test_signer.py` 的一行注释，还没有回执，就跑 `hook pre-commit` | 退出码 2 | 文案是没有回执。浅克隆，没有推送。 |
 | 2026-11-29 02:55 | 同上 | `verify --slice "先验收 signer 测试" --files tests/test_itsdangerous/test_signer.py` | `pass`，退出码 0 | 命令是 `.venv/bin/pytest tests/test_itsdangerous/test_signer.py`，166 毫秒。 |
 | 2026-11-29 02:55 | 同上 | 把那行注释再改一次，再 `verify --slice "注释改过后再验一轮 signer" --files tests/test_itsdangerous/test_signer.py` | `pass`，退出码 0 | 164 毫秒，命令仍是缩窄后的 pytest。注释已还原。 |
+| 2026-11-29 23:23 | [unjs/ohash](https://github.com/unjs/ohash) `764b0a3` | `verify --slice "只验收 hash" --files test/hash.test.ts` | `fail`，退出码 1 | 缩窄到本地 vitest，448 毫秒。浅克隆没有 `dist`。没有推送。 |
+| 2026-11-29 23:23 | 同上 | `verify --slice "只验收 utils" --files test/utils.test.ts` | `pass`，退出码 0 | 同一条缩窄命令，433 毫秒。 |
+| 2026-11-29 23:23 | 同上 | `verify --slice "只验收 serialize" --files test/serialize.test.ts` | `fail`，退出码 1 | 431 毫秒。和 hash 同一个找不到包的错误。 |
+| 2026-11-29 23:24 | 同上 | 本地 `pnpm build` 之后再 `verify --slice "补上 dist 后再验收 hash" --files test/hash.test.ts` | `pass`，退出码 0 | 440 毫秒。`dist` 被仓库忽略，没有提交。 |
+| 2026-11-29 23:24 | 同上 | `verify --slice "补上 dist 后再验收 serialize" --files test/serialize.test.ts` | `pass`，退出码 0 | 578 毫秒。 |
+| 2026-11-29 23:24 | 同上 | `verify --slice "只验收 crypto 源码" --files test/crypto.test.ts` | `pass`，退出码 0 | 451 毫秒。不依赖 `dist`。 |
 
 `detect` 写出 `test: pnpm test`，语言 `node`，包管理器 `pnpm`。`verify` 跑的就是 `pnpm test`，15954 毫秒，退出码 0。当时的脏路径只有这次探测写出的 `.green-slice.yml`。随后 `hook pre-commit` 退出码 0：回执是新鲜的 `pass`，允许提交。
 
@@ -211,6 +217,55 @@ itsdangerous 这次换的是新仓库，提交 `672971d`。云环境的 git 凭�
 
 `.venv` 被整目录算进回执，是这次碰到的摩擦。先记在这里，不改规则。
 
+ohash 是这次换的新仓库，提交 `764b0a3`。`detect` 写出 `test: pnpm test`，语言 `node`，包管理器 `pnpm`。`--files` 没有退回全量。回执里的命令是本机绝对路径，这里写成相对形式：`node_modules/.bin/vitest run <文件>`。备注两条都是原文：「配置里有 lint（pnpm run lint）。这一版 verify 只运行 test。」「已按 --files 缩窄为本地 vitest，未使用 npx。」脏路径只有 `.green-slice.yml`，因为 `node_modules/` 和 `dist/` 都在 `.gitignore` 里。没有推送。
+
+没构建时，hash 和 serialize 都是 `fail`，退出码 1。`verify` 的 stderr 原文是：
+
+```text
+下一步：只修这一小步，然后重新运行 green-slice verify --slice "只验收 hash"
+```
+
+serialize 那次把 slice 换成了「只验收 serialize」。失败原因不在回执 `notes` 里，在 `.green-slice/logs/latest.log`。serialize 那次日志里的错误是（本机目录用占位）：
+
+```text
+Error: Cannot find package 'ohash/crypto' imported from <ohash>/src/hash.ts
+```
+
+`src/hash.ts` 写的是 `import { digest } from "ohash/crypto"`，而 `package.json` 把 `ohash/crypto` 指到 `./dist`。浅克隆没有 `dist`。本地跑了一次 `pnpm build` 之后，同一条缩窄命令再验 hash 和 serialize，都变成 `pass`。crypto 和 utils 直接从 `src` 引入，不依赖这次构建。
+
+utils 那次的回执（`repo_root` 和 `content_hash` 用占位，命令里的绝对路径已改成相对形式）：
+
+```json
+{
+  "schema_version": 2,
+  "slice": "只验收 utils",
+  "repo_root": "<ohash>",
+  "created_at": "2026-11-29T15:23:53Z",
+  "git_head": "764b0a3203308956ef07597612af5ad59f36c791",
+  "content_hash": "<64位十六进制>",
+  "files_changed": [
+    { "path": ".green-slice.yml", "action": "added" }
+  ],
+  "commands": [
+    {
+      "cmd": "node_modules/.bin/vitest run test/utils.test.ts",
+      "cwd": ".",
+      "exit_code": 0,
+      "duration_ms": 433,
+      "timed_out": false
+    }
+  ],
+  "result": "pass",
+  "unverified_reason": null,
+  "notes": [
+    "配置里有 lint（pnpm run lint）。这一版 verify 只运行 test。",
+    "已按 --files 缩窄为本地 vitest，未使用 npx。"
+  ]
+}
+```
+
+补上 `dist` 之后连续三轮（hash、serialize、crypto）都是缩窄后的 `pass`，备注相同，没有新的摩擦。构建产物没有进 git。
+
 ## 还没碰到
 
-探测把测试命令认错、环境性测试失败、回执或 hook 文案看不懂。这几次没有碰到。Node 单文件缩窄仍然没有成功样本。
+探测把测试命令认错、回执或 hook 文案看不懂。这几次没有碰到。
