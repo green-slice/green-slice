@@ -32,7 +32,7 @@ func Serve(in io.Reader, out io.Writer) error {
 		}
 		var req request
 		if err := json.Unmarshal(msg, &req); err != nil {
-			_ = writeMessage(out, errorResponse(nil, -32700, "无法解析 JSON-RPC"))
+			_ = writeMessage(out, errorResponse(nil, -32700, "could not parse JSON-RPC"))
 			continue
 		}
 		if req.ID == nil || strings.HasPrefix(req.Method, "notifications/") {
@@ -87,35 +87,35 @@ func dispatch(req request) (any, *rpcError) {
 	case "tools/call":
 		return callTool(req.Params)
 	default:
-		return nil, &rpcError{code: -32601, message: "未知方法 " + req.Method}
+		return nil, &rpcError{code: -32601, message: "unknown method " + req.Method}
 	}
 }
 
 func tools() []map[string]any {
-	cwd := map[string]any{"type": "string", "description": "项目根目录，默认当前目录"}
+	cwd := map[string]any{"type": "string", "description": "Project root. Defaults to the current directory."}
 	return []map[string]any{
 		{
 			"name":        "detect",
-			"description": "探测当前仓库的测试和检查命令，写入 .green-slice.yml。不会联网，也不会安装依赖。",
+			"description": "Detect test and check commands in the current repository and write .green-slice.yml. Does not use the network or install dependencies.",
 			"inputSchema": objectSchema(map[string]any{
 				"cwd":   cwd,
-				"force": map[string]any{"type": "boolean", "description": "为 true 时重建 test、lint 和 detected"},
+				"force": map[string]any{"type": "boolean", "description": "When true, rebuild test, lint, and detected"},
 			}, nil),
 		},
 		{
 			"name":        "verify",
-			"description": "运行配置里的 test 并写出回执。第一周和第二周都不跑 lint。失败时不要扩大范围。",
+			"description": "Run the configured test and write a receipt. Does not run lint. On failure, do not widen the scope.",
 			"inputSchema": objectSchema(map[string]any{
-				"slice":            map[string]any{"type": "string", "description": "这一小步的一句话意图"},
+				"slice":            map[string]any{"type": "string", "description": "One sentence for this step"},
 				"cwd":              cwd,
-				"files":            map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "要尝试缩窄的文件"},
-				"timeout":          map[string]any{"type": "integer", "description": "单条命令超时秒数，默认 60"},
-				"allow_unverified": map[string]any{"type": "boolean", "description": "unverified 时仍视为工具成功"},
+				"files":            map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Files to try narrowing to"},
+				"timeout":          map[string]any{"type": "integer", "description": "Per-command timeout in seconds. Default 60"},
+				"allow_unverified": map[string]any{"type": "boolean", "description": "Treat unverified as tool success"},
 			}, []string{"slice"}),
 		},
 		{
 			"name":        "receipt",
-			"description": "读取最近一次 .green-slice/receipt.json。",
+			"description": "Read the latest .green-slice/receipt.json.",
 			"inputSchema": objectSchema(map[string]any{"cwd": cwd}, nil),
 		},
 	}
@@ -138,7 +138,7 @@ func callTool(raw json.RawMessage) (any, *rpcError) {
 		Arguments json.RawMessage `json:"arguments"`
 	}
 	if err := json.Unmarshal(raw, &params); err != nil {
-		return nil, &rpcError{code: -32602, message: "tools/call 参数无效"}
+		return nil, &rpcError{code: -32602, message: "invalid tools/call params"}
 	}
 	switch params.Name {
 	case "detect":
@@ -148,7 +148,7 @@ func callTool(raw json.RawMessage) (any, *rpcError) {
 	case "receipt":
 		return toolReceipt(params.Arguments)
 	default:
-		return toolText("未知工具 "+params.Name+"。下一步：使用 detect、verify 或 receipt。", true), nil
+		return toolText("Unknown tool "+params.Name+". Next: use detect, verify, or receipt.", true), nil
 	}
 }
 
@@ -163,7 +163,7 @@ func toolDetect(raw json.RawMessage) (any, *rpcError) {
 	}
 	file, res, err := detect.Apply(args.Cwd, args.Force)
 	if err != nil {
-		return toolText(fmt.Sprintf("内部错误：%v\n下一步：确认 cwd 是可写的项目目录。", err), true), nil
+		return toolText(fmt.Sprintf("internal error: %v\nNext: make sure cwd is a writable project directory.", err), true), nil
 	}
 	body, err := json.MarshalIndent(detect.Summary(file, res), "", "  ")
 	if err != nil {
@@ -216,9 +216,9 @@ func toolReceipt(raw json.RawMessage) (any, *rpcError) {
 	rec, err := receipt.Read(args.Cwd)
 	if err != nil {
 		if receipt.Missing(err) {
-			return toolText("还没有回执。下一步：先调用 verify。", true), nil
+			return toolText("No receipt yet. Next: call verify first.", true), nil
 		}
-		return toolText(fmt.Sprintf("内部错误：%v", err), true), nil
+		return toolText(fmt.Sprintf("internal error: %v", err), true), nil
 	}
 	body, err := receipt.MarshalJSONPretty(rec)
 	if err != nil {
@@ -285,13 +285,13 @@ func readMessage(r *bufio.Reader) ([]byte, error) {
 		if strings.HasPrefix(strings.ToLower(line), "content-length:") {
 			n, err := strconv.Atoi(strings.TrimSpace(line[len("content-length:"):]))
 			if err != nil {
-				return nil, fmt.Errorf("Content-Length 无效")
+				return nil, fmt.Errorf("invalid Content-Length")
 			}
 			length = n
 		}
 	}
 	if length <= 0 {
-		return nil, fmt.Errorf("缺少 Content-Length")
+		return nil, fmt.Errorf("missing Content-Length")
 	}
 	buf := make([]byte, length)
 	if _, err := io.ReadFull(r, buf); err != nil {
@@ -306,7 +306,7 @@ func writeMessage(w io.Writer, payload any) error {
 		return err
 	}
 	if bytes.Contains(body, []byte("\n")) {
-		return fmt.Errorf("MCP 消息不能包含换行")
+		return fmt.Errorf("MCP message must not contain newlines")
 	}
 	_, err = fmt.Fprintf(w, "%s\n", body)
 	return err

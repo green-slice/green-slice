@@ -2,7 +2,7 @@ English | [简体中文](troubleshooting.zh-CN.md)
 
 # Troubleshooting and FAQ
 
-Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). CLI messages, including hook install text from `init`, are English. MCP tool text and the Skill (including the fallback Cursor rule) are still Chinese. That is the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20). Week journals quote the wording from the day they were run. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
+Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). CLI and MCP messages are English. The Skill (including the plugin rule and the fallback Cursor rule from `init`) is still Chinese. That is the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20). Week journals quote the wording from the day they were run. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
 
 ## Detection picked a command I did not expect
 

@@ -2,7 +2,7 @@
 
 # 排错与常见问题
 
-这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。CLI 文案（含 `init` 安装 hook 时的输出）已是英文。MCP 工具文案和 Skill（含兜底 Cursor 规则）仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。week 留档引用的是当天跑出来的原文。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
+这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。CLI 和 MCP 文案已是英文。Skill（含插件规则和 `init` 写入的兜底 Cursor 规则）仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。week 留档引用的是当天跑出来的原文。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
 
 ## 探测出来的命令不是我想要的
 
