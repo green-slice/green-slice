@@ -28,7 +28,7 @@ func TestHelpAndInit(t *testing.T) {
 	if code := Main([]string{"verify", "--slice", "--allow-unverified"}); code != 2 {
 		t.Fatalf("slice flag %d %s", code, errOut.String())
 	}
-	if !strings.Contains(errOut.String(), "不能以 - 开头") {
+	if !strings.Contains(errOut.String(), "must not start with -") {
 		t.Fatalf("stderr:\n%s", errOut.String())
 	}
 
@@ -47,7 +47,7 @@ func TestHelpAndInit(t *testing.T) {
 	if code := Main([]string{"--cwd", dir, "receipt"}); code != 2 {
 		t.Fatalf("receipt %d", code)
 	}
-	if !strings.Contains(errOut.String(), "还没有回执") {
+	if !strings.Contains(errOut.String(), "No receipt yet") {
 		t.Fatalf("stderr:\n%s", errOut.String())
 	}
 }
@@ -101,7 +101,7 @@ func TestTimeoutEqualsNegativeStillFails(t *testing.T) {
 	if code != 2 {
 		t.Fatalf("code %d stdout %s stderr %s", code, out.String(), errOut.String())
 	}
-	if !strings.Contains(errOut.String(), "无法解析超时") {
+	if !strings.Contains(errOut.String(), "could not parse timeout") {
 		t.Fatalf("stderr %s", errOut.String())
 	}
 }

@@ -132,11 +132,11 @@ func Split(s string) ([]string, error) {
 		}
 	}
 	if escaped || quote != 0 {
-		return nil, fmt.Errorf("命令引号未闭合: %s", s)
+		return nil, fmt.Errorf("unclosed quote in command: %s", s)
 	}
 	flush()
 	if len(args) == 0 {
-		return nil, fmt.Errorf("命令为空")
+		return nil, fmt.Errorf("empty command")
 	}
 	return args, nil
 }

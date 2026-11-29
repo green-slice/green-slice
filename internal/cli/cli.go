@@ -35,7 +35,7 @@ var (
 func Main(args []string) int {
 	g, cmd, rest, err := parseGlobals(args)
 	if err != nil {
-		fmt.Fprintf(stderr, "%s\n下一步：运行 green-slice --help\n", err.Error())
+		fmt.Fprintf(stderr, "%s\nNext: run green-slice --help\n", err.Error())
 		return exitUsage
 	}
 	if g.help && cmd == "" {
@@ -44,7 +44,7 @@ func Main(args []string) int {
 	}
 	if cmd == "" {
 		fmt.Fprint(stderr, rootHelp)
-		fmt.Fprint(stderr, "下一步：在项目根目录运行 green-slice detect\n")
+		fmt.Fprint(stderr, "Next: run green-slice detect in the project root\n")
 		return exitUsage
 	}
 	if g.cwd == "" {
@@ -64,7 +64,7 @@ func Main(args []string) int {
 	case "mcp":
 		return cmdMCP(rest)
 	default:
-		fmt.Fprintf(stderr, "未知命令 %q。下一步：运行 green-slice --help 查看 detect、verify、receipt、init。\n", cmd)
+		fmt.Fprintf(stderr, "Unknown command %q. Next: run green-slice --help to see detect, verify, receipt, and init.\n", cmd)
 		return exitUsage
 	}
 }
@@ -108,7 +108,7 @@ func parseGlobals(args []string) (globals, string, []string, error) {
 		case a == "-h" || a == "--help":
 			g.help = true
 		case strings.HasPrefix(a, "-") && cmd == "":
-			return g, "", nil, fmt.Errorf("未知参数 %s", a)
+			return g, "", nil, fmt.Errorf("unknown flag %s", a)
 		default:
 			if cmd == "" {
 				cmd = a
@@ -123,22 +123,22 @@ func parseGlobals(args []string) (globals, string, []string, error) {
 func takeValue(args []string, i int, raw, name string) (string, int, error) {
 	if v, ok := strings.CutPrefix(raw, name+"="); ok {
 		if v == "" {
-			return "", 0, fmt.Errorf("%s 缺少取值", name)
+			return "", 0, fmt.Errorf("%s needs a value", name)
 		}
 		return v, 0, nil
 	}
 	if i+1 >= len(args) {
-		return "", 0, fmt.Errorf("%s 缺少取值", name)
+		return "", 0, fmt.Errorf("%s needs a value", name)
 	}
 	if strings.HasPrefix(args[i+1], "-") {
-		return "", 0, fmt.Errorf("%s 的取值不能以 - 开头（收到 %s）。下一步：用一句普通的话，例如 %s \"给登录接口加上限流\"", name, args[i+1], name)
+		return "", 0, fmt.Errorf("%s value must not start with - (got %s). Next: use a plain sentence, for example %s \"add rate limiting to the login endpoint\"", name, args[i+1], name)
 	}
 	return args[i+1], 1, nil
 }
 
 func parseTimeout(s string) (time.Duration, error) {
 	if s == "" {
-		return 0, fmt.Errorf("--timeout 缺少取值")
+		return 0, fmt.Errorf("--timeout needs a value")
 	}
 	digits := true
 	for _, r := range s {
@@ -150,13 +150,13 @@ func parseTimeout(s string) (time.Duration, error) {
 	if digits {
 		n, err := strconv.Atoi(s)
 		if err != nil || n <= 0 {
-			return 0, fmt.Errorf("超时必须是正数，收到 %q", s)
+			return 0, fmt.Errorf("timeout must be positive, got %q", s)
 		}
 		return time.Duration(n) * time.Second, nil
 	}
 	d, err := time.ParseDuration(s)
 	if err != nil || d <= 0 {
-		return 0, fmt.Errorf("无法解析超时 %q。下一步：用秒数（如 60）或时长（如 500ms）", s)
+		return 0, fmt.Errorf("could not parse timeout %q. Next: use seconds (such as 60) or a duration (such as 500ms)", s)
 	}
 	return d, nil
 }
@@ -176,26 +176,26 @@ func cmdDetect(g globals, rest []string) int {
 			fmt.Fprint(stdout, detectHelp)
 			return exitOK
 		default:
-			fmt.Fprintf(stderr, "detect 不认识参数 %s。下一步：运行 green-slice detect --help\n", a)
+			fmt.Fprintf(stderr, "detect does not recognize %s. Next: run green-slice detect --help\n", a)
 			return exitUsage
 		}
 	}
 	file, res, err := detect.Apply(g.cwd, force)
 	if err != nil {
-		fmt.Fprintf(stderr, "内部错误：%v\n下一步：确认 --cwd 是可写的项目目录。\n", err)
+		fmt.Fprintf(stderr, "internal error: %v\nNext: make sure --cwd is a writable project directory.\n", err)
 		return exitUsage
 	}
 	if g.json {
 		raw, err := json.MarshalIndent(detect.Summary(file, res), "", "  ")
 		if err != nil {
-			fmt.Fprintf(stderr, "内部错误：%v\n", err)
+			fmt.Fprintf(stderr, "internal error: %v\n", err)
 			return exitUsage
 		}
 		fmt.Fprintf(stdout, "%s\n", raw)
 		return exitOK
 	}
 	fmt.Fprint(stdout, detect.FormatReport(file, res))
-	fmt.Fprintf(stdout, "配置: %s\n", filepath.Join(g.cwd, ".green-slice.yml"))
+	fmt.Fprintf(stdout, "Config: %s\n", filepath.Join(g.cwd, ".green-slice.yml"))
 	return exitOK
 }
 
@@ -216,7 +216,7 @@ func cmdVerify(g globals, rest []string) int {
 		case a == "--slice" || strings.HasPrefix(a, "--slice="):
 			val, n, err := takeValue(rest, i, a, "--slice")
 			if err != nil {
-				fmt.Fprintf(stderr, "%s\n下一步：green-slice verify --slice \"给登录接口加上限流\"\n", err.Error())
+				fmt.Fprintf(stderr, "%s\nNext: green-slice verify --slice \"add rate limiting to the login endpoint\"\n", err.Error())
 				return exitUsage
 			}
 			opts.Slice = val
@@ -224,7 +224,7 @@ func cmdVerify(g globals, rest []string) int {
 		case a == "--files" || strings.HasPrefix(a, "--files="):
 			val, n, err := takeValue(rest, i, a, "--files")
 			if err != nil {
-				fmt.Fprintf(stderr, "%s\n下一步：用逗号分隔文件，例如 --files src/a.py,src/b.py\n", err.Error())
+				fmt.Fprintf(stderr, "%s\nNext: separate files with commas, for example --files src/a.py,src/b.py\n", err.Error())
 				return exitUsage
 			}
 			opts.Files = splitFiles(val)
@@ -235,7 +235,7 @@ func cmdVerify(g globals, rest []string) int {
 			fmt.Fprint(stdout, verifyHelp)
 			return exitOK
 		default:
-			fmt.Fprintf(stderr, "verify 不认识参数 %s。下一步：运行 green-slice verify --help\n", a)
+			fmt.Fprintf(stderr, "verify does not recognize %s. Next: run green-slice verify --help\n", a)
 			return exitUsage
 		}
 	}
@@ -259,21 +259,21 @@ func cmdReceipt(g globals, rest []string) int {
 			fmt.Fprint(stdout, receiptHelp)
 			return exitOK
 		}
-		fmt.Fprintf(stderr, "receipt 不认识参数 %s。下一步：运行 green-slice receipt --help\n", a)
+		fmt.Fprintf(stderr, "receipt does not recognize %s. Next: run green-slice receipt --help\n", a)
 		return exitUsage
 	}
 	rec, err := receipt.Read(g.cwd)
 	if err != nil {
 		if receipt.Missing(err) {
-			fmt.Fprint(stderr, "还没有回执。下一步：先运行 green-slice verify --slice \"这一小步要做什么\"\n")
+			fmt.Fprint(stderr, "No receipt yet. Next: run green-slice verify --slice \"what this step does\" first\n")
 			return exitUsage
 		}
-		fmt.Fprintf(stderr, "内部错误：%v\n下一步：若文件损坏，重新运行 green-slice verify。\n", err)
+		fmt.Fprintf(stderr, "internal error: %v\nNext: if the file is damaged, run green-slice verify again.\n", err)
 		return exitUsage
 	}
 	raw, err := receipt.MarshalJSONPretty(rec)
 	if err != nil {
-		fmt.Fprintf(stderr, "内部错误：%v\n", err)
+		fmt.Fprintf(stderr, "internal error: %v\n", err)
 		return exitUsage
 	}
 	fmt.Fprint(stdout, string(raw))
@@ -296,39 +296,39 @@ func cmdInit(g globals, rest []string) int {
 			fmt.Fprint(stdout, initHelp)
 			return exitOK
 		default:
-			fmt.Fprintf(stderr, "init 不认识参数 %s。下一步：运行 green-slice init --help\n", a)
+			fmt.Fprintf(stderr, "init does not recognize %s. Next: run green-slice init --help\n", a)
 			return exitUsage
 		}
 	}
 	if yes && noHook {
-		fmt.Fprint(stderr, "--yes 和 --no-hook 不能同时使用。下一步：安装 hook 用 --yes，跳过 hook 用 --no-hook。\n")
+		fmt.Fprint(stderr, "--yes and --no-hook cannot be used together. Next: use --yes to install the hook, or --no-hook to skip it.\n")
 		return exitUsage
 	}
 	root := g.cwd
 	info, err := os.Stat(root)
 	if err != nil || !info.IsDir() {
-		fmt.Fprintf(stderr, "找不到目录 %s。下一步：用 --cwd 指向项目根目录。\n", root)
+		fmt.Fprintf(stderr, "Directory not found: %s. Next: point --cwd at the project root.\n", root)
 		return exitUsage
 	}
 	if err := hook.WriteRule(root); err != nil {
-		fmt.Fprintf(stderr, "内部错误：%v\n下一步：确认项目目录可写。\n", err)
+		fmt.Fprintf(stderr, "internal error: %v\nNext: make sure the project directory is writable.\n", err)
 		return exitUsage
 	}
 	gitState, err := gitinfo.Inspect(root, nil)
 	if err != nil {
-		fmt.Fprintf(stderr, "内部错误：读取 git 状态失败：%v\n", err)
+		fmt.Fprintf(stderr, "internal error: failed to read git status: %v\n", err)
 		return exitUsage
 	}
 	if noHook || !gitState.InRepo {
 		if !gitState.InRepo {
-			fmt.Fprint(stdout, "已写入 .cursor/rules/green-slice.mdc。这里不是 git 仓库，没有安装 hook。下一步：在 git 仓库根目录运行 green-slice init --yes\n")
+			fmt.Fprint(stdout, "Wrote .cursor/rules/green-slice.mdc. This is not a git repository, so no hook was installed. Next: run green-slice init --yes at a git repository root\n")
 			return exitOK
 		}
-		fmt.Fprint(stdout, "已写入 .cursor/rules/green-slice.mdc。按 --no-hook 跳过了 hook。没有 hook 时，这条规则可以被忽略。\n")
+		fmt.Fprint(stdout, "Wrote .cursor/rules/green-slice.mdc. Skipped the hook because of --no-hook. Without a hook, this rule can be ignored.\n")
 		return exitOK
 	}
 	if !yes {
-		fmt.Fprint(stderr, "要安装 pre-commit hook 吗？它会在回执缺失、过期或 fail 时拒绝提交。[y/N] ")
+		fmt.Fprint(stderr, "Install the pre-commit hook? It rejects commits when the receipt is missing, stale, or fail. [y/N] ")
 		var answer string
 		if _, err := fmt.Fscanln(stdin, &answer); err != nil {
 			answer = ""
@@ -336,12 +336,12 @@ func cmdInit(g globals, rest []string) int {
 		answer = strings.TrimSpace(strings.ToLower(answer))
 		yes = answer == "y" || answer == "yes"
 		if !yes {
-			fmt.Fprint(stdout, "已写入 .cursor/rules/green-slice.mdc。未安装 hook。没有 hook 时，这条规则可以被忽略。\n")
+			fmt.Fprint(stdout, "Wrote .cursor/rules/green-slice.mdc. Did not install the hook. Without a hook, this rule can be ignored.\n")
 			return exitOK
 		}
 	}
 	msg, code := hook.Install(root)
-	fmt.Fprint(stdout, "已写入 .cursor/rules/green-slice.mdc。\n")
+	fmt.Fprint(stdout, "Wrote .cursor/rules/green-slice.mdc.\n")
 	if code == 0 {
 		fmt.Fprint(stdout, msg)
 	} else {
@@ -356,7 +356,7 @@ func cmdHook(g globals, rest []string) int {
 		return exitOK
 	}
 	if len(rest) != 1 || rest[0] != "pre-commit" {
-		fmt.Fprint(stderr, "只实现了 hook pre-commit。下一步：由 git 调用，或运行 green-slice hook pre-commit\n")
+		fmt.Fprint(stderr, "Only hook pre-commit is implemented. Next: let git call it, or run green-slice hook pre-commit\n")
 		return exitUsage
 	}
 	msg, code := hook.Check(g.cwd)
@@ -374,11 +374,11 @@ func cmdMCP(rest []string) int {
 			fmt.Fprint(stdout, mcpHelp)
 			return exitOK
 		}
-		fmt.Fprintf(stderr, "mcp 不认识参数 %s。下一步：运行 green-slice mcp --help\n", a)
+		fmt.Fprintf(stderr, "mcp does not recognize %s. Next: run green-slice mcp --help\n", a)
 		return exitUsage
 	}
 	if err := mcp.Serve(stdin, stdout); err != nil && err != io.EOF {
-		fmt.Fprintf(stderr, "内部错误：%v\n下一步：确认客户端按一行一条 JSON 发送 MCP 消息。\n", err)
+		fmt.Fprintf(stderr, "internal error: %v\nNext: make sure the client sends one JSON MCP message per line.\n", err)
 		return exitUsage
 	}
 	return exitOK

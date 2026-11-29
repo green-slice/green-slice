@@ -233,7 +233,7 @@ func fileDigest(root string, f Change) (string, string, error) {
 		return "symlink", hex.EncodeToString(sum[:]), nil
 	}
 	if !info.Mode().IsRegular() {
-		return "", "", fmt.Errorf("%s 不是普通文件", f.Path)
+		return "", "", fmt.Errorf("%s is not a regular file", f.Path)
 	}
 	file, err := os.Open(path)
 	if err != nil {
@@ -261,14 +261,14 @@ func hashBase(start string, isolate bool) (string, error) {
 	}
 	top := strings.TrimSpace(string(out))
 	if top == "" {
-		return "", fmt.Errorf("git 没有返回仓库根")
+		return "", fmt.Errorf("git did not return a repository root")
 	}
 	return top, nil
 }
 
 func submoduleDigest(path, rel string) (string, string, error) {
 	if !workTree(path, true) {
-		return "", "", fmt.Errorf("%s 不是普通文件", rel)
+		return "", "", fmt.Errorf("%s is not a regular file", rel)
 	}
 	head := "unborn"
 	if out, err := gitCommand(path, true, "rev-parse", "HEAD"); err == nil {
@@ -292,7 +292,7 @@ func absUnder(root, rel string) (string, error) {
 	clean := filepath.Clean(filepath.Join(root, filepath.FromSlash(rel)))
 	got, err := filepath.Rel(root, clean)
 	if err != nil || got == ".." || strings.HasPrefix(got, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("路径越出仓库：%s", rel)
+		return "", fmt.Errorf("path escapes the repository: %s", rel)
 	}
 	return clean, nil
 }

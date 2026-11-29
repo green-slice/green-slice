@@ -59,7 +59,7 @@ func Load(root string) (File, error) {
 	}
 	var file File
 	if err := yaml.Unmarshal(data, &file); err != nil {
-		return File{}, fmt.Errorf("解析 %s: %w", FileName, err)
+		return File{}, fmt.Errorf("parse %s: %w", FileName, err)
 	}
 	normalizeLists(&file)
 	return file, nil

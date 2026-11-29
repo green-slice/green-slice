@@ -94,7 +94,7 @@ func Read(root string) (Receipt, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&r); err != nil {
-		return Receipt{}, fmt.Errorf("解析回执: %w", err)
+		return Receipt{}, fmt.Errorf("parse receipt: %w", err)
 	}
 	r.Normalize()
 	return r, nil

@@ -167,7 +167,7 @@ func TestInitPromptDecline(t *testing.T) {
 	stdin = strings.NewReader("n\n")
 	t.Cleanup(func() { stdin = old })
 	code := Main([]string{"--cwd", dir, "init"})
-	if code != 0 || !strings.Contains(out.String(), "未安装 hook") {
+	if code != 0 || !strings.Contains(out.String(), "Did not install the hook") {
 		t.Fatalf("code %d %s", code, out.String())
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".git", "hooks", "pre-commit")); !os.IsNotExist(err) {
