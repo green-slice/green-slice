@@ -1,47 +1,47 @@
 ---
 name: green-slice
-description: 用小步验收推进当前仓库里的代码改动。当你在实现功能、修 bug、按 AI 助手的建议改项目，并且这一步需要改代码时使用：先写出不超过三行的计划，只做单一意图，改完后必须运行 green-slice verify（或同等 MCP 工具），通过或明确标为未验证才可宣布结束；失败则只修这一步，不扩大范围。
+description: Use small-step acceptance to move code changes in the current repository. When you are implementing a feature, fixing a bug, or editing the project from an AI suggestion, and this step needs code changes: write a plan of at most three lines, keep a single intent, and after the edits you must run green-slice verify (or the equivalent MCP tool). Only declare the step done on pass, or when it is clearly marked unverified; on failure, fix only this step and do not widen the scope.
 ---
 
-# 小步验收（green-slice）
+# Small-step acceptance (green-slice)
 
-一次只推进一个意图，没验收就不算做完。本 Skill 只规定节奏。真正跑测试的是 `green-slice` 命令（或插件提供的 MCP 工具），不要自己编造仓库里不存在的测试脚本。
+Advance one intent at a time. Without acceptance, the step is not done. This Skill only sets the pace. The real test runner is the `green-slice` command (or the MCP tools from the plugin). Do not invent test scripts that do not exist in the repository.
 
-## 何时使用
+## When to use
 
-- 使用者要在某个代码仓库里实现功能、修复缺陷，或让你直接改文件
-- 你准备编辑、创建或删除项目源码
+- The user wants to implement a feature, fix a defect, or have you edit files in a code repository
+- You are about to edit, create, or delete project source
 
-不要在这些场合强行走完整验收循环：纯问答、只读解释、只改和代码行为无关的文字草稿（除非使用者要求一并验收）。
+Do not force the full acceptance loop for pure Q&A, read-only explanation, or draft text unrelated to code behavior (unless the user asks to accept that too).
 
-## 循环
+## Loop
 
-1. 用一句话复述这一小步的意图。如果使用者一次提了多件事，只认第一件，其余列成「下一步」，先不要做。
-2. 写出不超过三行的计划：准备读什么、可能改什么、准备如何验收。然后开始工作。
-3. 先读已有实现和项目脚本（如 `package.json`、`pyproject.toml`、Makefile），再写代码。
-4. 只改这一步需要的文件。无关的清理、重构、依赖升级留到下一步。
-5. 结束前必须验收，优先顺序：
-   1. 调用 green-slice 的 `verify` 工具（若当前环境通过 MCP 提供）
-   2. 否则在项目根目录运行 `green-slice verify --json`
-   3. 如果 CLI 尚未安装，明确告诉使用者，并在得到同意后用项目里已有的真实测试命令做一次临时验收；同时不要假装已经生成了正式回执
-6. 根据回执决定：
-   - `pass`：可以宣布这一小步结束，并给出回执要点（改了哪些文件、跑了什么、结果）
-   - `fail`：不宣布做完。阅读失败日志，只修这一步，再次 `verify`。不要借机开新功能
-   - `unverified`：必须向使用者说明原因（没有测试命令、超时、语言暂不支持等），让使用者决定是接受、补测试，还是手动跑更重的检查
+1. Restate this step's intent in one sentence. If the user asked for several things at once, take only the first; list the rest as "next", and do not start them yet.
+2. Write a plan of at most three lines: what you will read, what you might change, and how you will accept. Then start work.
+3. Read existing implementations and project scripts first (such as `package.json`, `pyproject.toml`, Makefile), then write code.
+4. Change only the files this step needs. Unrelated cleanup, refactors, and dependency upgrades wait for the next step.
+5. Accept before you finish, in this order:
+   1. Call green-slice's `verify` tool (when the environment provides it over MCP)
+   2. Otherwise run `green-slice verify --json` at the project root
+   3. If the CLI is not installed yet, tell the user clearly, and only with their agreement run a temporary check with a real test command already in the project; do not pretend a formal receipt was written
+6. Decide from the receipt:
+   - `pass`: you may declare this step done, and report the receipt points (files changed, commands run, result)
+   - `fail`: do not declare done. Read the failure log, fix only this step, and `verify` again. Do not start a new feature on the side
+   - `unverified`: tell the user why (no test command, timeout, language not supported yet, and so on), and let them decide whether to accept it, add tests, or run a heavier check by hand
 
-## 禁止
+## Do not
 
-- 不要臆造 `npm run …`、`pytest` 参数或 Makefile 目标。命令必须以探测结果或 `.green-slice.yml` 为准。
-- 不要在验收失败后继续改范围外的文件。
-- 不要把「我已经本地想过应该能过」当成验收。没有回执就不能说测试通过。
-- 不要为了让 hook 放行而反复空转。如果同一处失败超过两轮，停下来把障碍讲清楚，请使用者决定。
+- Do not invent `npm run …`, `pytest` flags, or Makefile targets. Commands must come from detection or `.green-slice.yml`.
+- Do not keep editing out-of-scope files after acceptance failed.
+- Do not treat "I already thought this through locally, so it should pass" as acceptance. Without a receipt, do not say the tests passed.
+- Do not spin empty retries just to get the hook to allow a commit. If the same place fails more than twice, stop, explain the blocker, and ask the user to decide.
 
-## 约束有多强
+## How strong is the constraint
 
-有 MCP 时，结束前调用 verify 工具。没有 MCP 时，改为在项目根目录运行 `green-slice verify --json`。
-没有 Git hook 时，这条规则可以被忽略，约束会变弱：模型仍可能不调用验收就说做完了。
-不要假设 Cursor 有一个能拦住回合结束的 Stop 事件。
+When MCP is available, call the verify tool before you finish. Without MCP, run `green-slice verify --json` at the project root instead.
+Without a Git hook, this rule can be ignored and the constraint is weaker: the model may still claim done without calling acceptance.
+Do not assume Cursor has a Stop event that can block the end of a turn.
 
-## 回执
+## Receipt
 
-只信任 `green-slice verify` 写出的回执。向使用者汇报时，至少包括：意图、文件列表、命令和 `result`。不要改写 `result` 的含义。
+Trust only the receipt written by `green-slice verify`. When you report to the user, include at least the intent, the file list, the commands, and `result`. Do not rewrite what `result` means.

@@ -14,17 +14,17 @@ import (
 // FallbackRule is the local Cursor rule init writes when the plugin is not what
 // enforces the loop. It says the constraint is weaker without a Git hook.
 const FallbackRule = `---
-description: 没有装上 Cursor 插件时，改代码结束前仍要验收
+description: When the Cursor plugin is not installed, still accept before ending a code-change turn
 alwaysApply: true
 ---
 
-改项目源码的回合，结束前要验收。优先调用 MCP 工具 green-slice 的 verify。没有 MCP 时，在项目根目录运行：
+Before ending a turn that edits project source, accept. Prefer the green-slice MCP tool verify. Without MCP, run at the project root:
 
-    green-slice verify --json --slice "这一小步要做什么"
+    green-slice verify --json --slice "what this step does"
 
-结果为 fail 时只修这一步。结果为 unverified 时必须把原因告诉使用者。
-没有安装 Git hook 时，这条规则可以被忽略，约束会变弱。
-Cursor 没有公开的 Stop 事件，这条规则拦不住一个不调用工具的回合。
+On fail, fix only this step. On unverified, tell the user why.
+Without a Git hook, this rule can be ignored and the constraint is weaker.
+Cursor has no public Stop event. This rule cannot block a turn that never calls a tool.
 `
 
 // WriteRule writes the fallback rule. It replaces a previous copy from init.

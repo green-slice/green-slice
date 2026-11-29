@@ -69,7 +69,7 @@ go build -o green-slice ./cmd/green-slice
 
 Put the resulting `green-slice` on your `PATH` so later commands can call it directly. This version is built from source; no prebuilt binaries are shipped.
 
-Platform support: macOS and Linux. Windows is not supported yet (process-group timeouts rely on Unix syscalls). CLI and MCP messages are English. The Skill (including the plugin rule and the fallback Cursor rule from `init`) is still Chinese; the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20) is still open.
+Platform support: macOS and Linux. Windows is not supported yet (process-group timeouts rely on Unix syscalls). User-facing CLI, hook, MCP, Skill, and Cursor rule text is English. Chinese docs and week journals stay Chinese. [#20](https://github.com/jinchezuo/green-slice/issues/20) covered this work.
 
 Three runnable examples live in [docs/examples.md](docs/examples.md). Common questions — command detection, reading a `fail` receipt on environmental test failures, `--files` narrowing limits, `.venv` dirty-path noise, and hook rejections — are collected in [docs/troubleshooting.md](docs/troubleshooting.md).
 

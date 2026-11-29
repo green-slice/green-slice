@@ -2,7 +2,7 @@
   "name": "green-slice",
   "displayName": "green-slice",
   "version": "0.1.0",
-  "description": "小步验收：改完必须用项目里真实的测试命令验收，并出具回执。",
+  "description": "Small-step acceptance: after edits, verify with the project's real test commands and write a receipt.",
   "author": {
     "name": "green-slice"
   },
