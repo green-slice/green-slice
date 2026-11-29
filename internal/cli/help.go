@@ -167,10 +167,11 @@ const hookHelp = `green-slice hook pre-commit — check the latest receipt befor
 Usage:
   green-slice hook pre-commit
 
-When the work tree is dirty, a commit is rejected with exit code 2 in three cases:
+When the work tree is dirty, a commit is rejected with exit code 2 when:
   there is no receipt
   the receipt result is fail
-  the receipt is stale: HEAD changed, or the set of changed files does not match
+  file contents differ from verification, or the receipt has no content hash
+  HEAD changed, or the set of changed files does not match
 
 A fresh unverified receipt is allowed. A clean work tree is allowed. This command does not run tests.
 

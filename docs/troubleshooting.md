@@ -2,7 +2,7 @@ English | [简体中文](troubleshooting.zh-CN.md)
 
 # Troubleshooting and FAQ
 
-Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). `green-slice --help` is English. The messages quoted below are still Chinese (the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20)); each one has an English explanation. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
+Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). `green-slice --help` and `hook pre-commit` messages are English. Other CLI output quoted below is still Chinese (the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20)); each one has an English explanation. Week journals quote the Chinese wording from the day they were run. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
 
 ## Detection picked a command I did not expect
 
@@ -51,14 +51,14 @@ Note that `.green-slice/` itself is always excluded from dirty paths, so writing
 
 `hook pre-commit` checks the receipt against the current workspace. Exit code 2 means rejected; the message tells you which check failed:
 
-| Message (Chinese) | Meaning | Next step |
+| Message | Meaning | Next step |
 | --- | --- | --- |
-| `没有回执，拒绝提交。…` | No receipt exists yet | Run `green-slice verify --slice "…"` first |
-| `回执结果是 fail，拒绝提交。…` | The receipt is a `fail` | Fix only this small step, then re-run `verify` |
-| `回执已过期：文件内容与验收时不一致，…` | Content hash changed since verification | Re-run `verify` |
-| `回执已过期：HEAD 或改动文件与现在的工作区不一致，…` | HEAD or the dirty-path set changed | Re-run `verify` |
+| `No receipt. Commit rejected.` | No receipt exists yet | Run `green-slice verify --slice "…"` first |
+| `Receipt result is fail. Commit rejected.` | The receipt is a `fail` | Fix only this small step, then re-run `verify` |
+| `Receipt is stale: file contents differ from verification` | Content hash changed since verification, or the receipt has no content hash | Re-run `verify` |
+| `Receipt is stale: HEAD or the changed files do not match` | HEAD or the dirty-path set changed | Re-run `verify` |
 
-A fresh `pass` (or fresh `unverified`) receipt with a matching workspace prints `回执仍然有效，允许提交。` and exits 0. A clean workspace (no uncommitted changes) is allowed through without checking the receipt. The `fail` check runs before the staleness checks, so a `fail` receipt is rejected even if you have since reverted the failing edit.
+A fresh `pass` (or fresh `unverified`) receipt with a matching workspace prints `The receipt is still valid. Commit allowed.` and exits 0. A clean workspace (no uncommitted changes) is allowed through without checking the receipt. The `fail` check runs before the staleness checks, so a `fail` receipt is rejected even if you have since reverted the failing edit.
 
 ## The hook cannot find my receipt
 

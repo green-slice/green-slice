@@ -2,7 +2,7 @@
 
 # 排错与常见问题
 
-这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。`green-slice --help` 已是英文。下面引用的运行时文案仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
+这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。`green-slice --help` 和 `hook pre-commit` 的文案已是英文。下面其余运行时文案仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。week 留档引用的是当天跑出来的中文原文。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
 
 ## 探测出来的命令不是我想要的
 
@@ -53,12 +53,12 @@
 
 | 文案 | 含义 | 下一步 |
 | --- | --- | --- |
-| `没有回执，拒绝提交。…` | 还没有回执 | 先运行 `green-slice verify --slice "…"` |
-| `回执结果是 fail，拒绝提交。…` | 回执是 `fail` | 只修这一小步，再跑 `verify` |
-| `回执已过期：文件内容与验收时不一致，…` | 验收之后内容哈希变了 | 重新跑 `verify` |
-| `回执已过期：HEAD 或改动文件与现在的工作区不一致，…` | HEAD 或脏路径集合变了 | 重新跑 `verify` |
+| `No receipt. Commit rejected.` | 还没有回执 | 先运行 `green-slice verify --slice "…"` |
+| `Receipt result is fail. Commit rejected.` | 回执是 `fail` | 只修这一小步，再跑 `verify` |
+| `Receipt is stale: file contents differ from verification` | 验收之后内容变了，或回执没有内容哈希 | 重新跑 `verify` |
+| `Receipt is stale: HEAD or the changed files do not match` | HEAD 或脏路径集合变了 | 重新跑 `verify` |
 
-工作区匹配的新鲜 `pass`（或新鲜 `unverified`）回执会打印 `回执仍然有效，允许提交。`，退出码 0。工作区干净（没有未提交改动）时不看回执，直接放行。`fail` 检查排在过期检查之前，所以即使你已经把失败的改动还原，`fail` 回执仍会被拒。
+工作区匹配的新鲜 `pass`（或新鲜 `unverified`）回执会打印 `The receipt is still valid. Commit allowed.`，退出码 0。工作区干净（没有未提交改动）时不看回执，直接放行。`fail` 检查排在过期检查之前，所以即使你已经把失败的改动还原，`fail` 回执仍会被拒。
 
 ## hook 找不到我的回执
 

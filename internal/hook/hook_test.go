@@ -19,7 +19,7 @@ import (
 func TestCleanTreeAllows(t *testing.T) {
 	dir := gitRepo(t)
 	msg, code := Check(dir)
-	if code != 0 || !strings.Contains(msg, "没有未提交改动") {
+	if code != 0 || !strings.Contains(msg, "No uncommitted changes") {
 		t.Fatalf("code %d %s", code, msg)
 	}
 }
@@ -28,7 +28,7 @@ func TestMissingReceiptRejects(t *testing.T) {
 	dir := gitRepo(t)
 	write(t, dir, "a.txt", "changed\n")
 	msg, code := Check(dir)
-	if code != 2 || !strings.Contains(msg, "没有回执") {
+	if code != 2 || !strings.Contains(msg, "No receipt") {
 		t.Fatalf("code %d %s", code, msg)
 	}
 }
@@ -61,7 +61,7 @@ func TestStaleAfterSameFileEdit(t *testing.T) {
 	dir := dirtyWithReceipt(t, "pass", nil)
 	write(t, dir, "a.txt", "changed\nagain\n")
 	msg, code := Check(dir)
-	if code != 2 || !strings.Contains(msg, "内容") {
+	if code != 2 || !strings.Contains(msg, "file contents") {
 		t.Fatalf("code %d %s", code, msg)
 	}
 }
@@ -78,7 +78,7 @@ func TestOldReceiptWithoutHashRejects(t *testing.T) {
 		t.Fatal(err)
 	}
 	msg, code := Check(dir)
-	if code != 2 || !strings.Contains(msg, "内容哈希") {
+	if code != 2 || !strings.Contains(msg, "no content hash") {
 		t.Fatalf("code %d %s", code, msg)
 	}
 }
@@ -87,7 +87,7 @@ func TestStaleAfterAnotherEdit(t *testing.T) {
 	dir := dirtyWithReceipt(t, "pass", nil)
 	write(t, dir, "b.txt", "more\n")
 	msg, code := Check(dir)
-	if code != 2 || !strings.Contains(msg, "过期") {
+	if code != 2 || !strings.Contains(msg, "HEAD or the changed files") {
 		t.Fatalf("code %d %s", code, msg)
 	}
 }
@@ -144,7 +144,7 @@ func TestStaleHead(t *testing.T) {
 		t.Fatal(err)
 	}
 	msg, code := Check(dir)
-	if code != 2 || !strings.Contains(msg, "过期") {
+	if code != 2 || !strings.Contains(msg, "HEAD or the changed files") {
 		t.Fatalf("code %d %s", code, msg)
 	}
 }
