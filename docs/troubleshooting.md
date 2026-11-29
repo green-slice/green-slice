@@ -1,0 +1,70 @@
+English | [简体中文](troubleshooting.zh-CN.md)
+
+# Troubleshooting and FAQ
+
+Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). The CLI prints its messages in Chinese for now (English localization is tracked in [#20](https://github.com/jinchezuo/green-slice/issues/20)); the original wording is quoted below with an English explanation. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
+
+## Detection picked a command I did not expect
+
+`detect` only reads what is already in the repository; it never installs anything.
+
+- **Python.** If a runnable `.venv/bin/pytest` or `venv/bin/pytest` exists, `detect` uses that local file rather than `uv run` or `poetry run`, which could install dependencies. Without a local file it still writes `pytest` and notes that no install was performed. Only the Unix `bin/pytest` is recognized — not the Windows `Scripts\pytest.exe`.
+- **Node.** `detect` reads the `test` script from `package.json`. A custom script such as `node scripts/test.mjs` is recorded as-is (`pnpm test` / `npm test`); green-slice does not guess a test runner inside it.
+- **A hand-written command always wins.** If you set `test:` yourself in `.green-slice.yml`, `detect` keeps it unless you pass `--force`.
+
+If detection looks wrong, edit `.green-slice.yml` directly. The receipt records the exact command that ran, so you can always see what was executed.
+
+## The tests failed, but it looks like an environment problem
+
+A `fail` receipt means the test command exited non-zero. That is not always a regression in your change — sometimes the environment is incomplete. Two real cases:
+
+- **Click pager tests.** A full `pytest` run finished with 2604 passed and 24 failed, all in `tests/test_utils/test_echo_via_pager.py`. The failures come from the pager environment, not from detection or narrowing. green-slice was not changed because of them.
+- **ohash missing `dist`.** A shallow clone has no build output. `src/hash.ts` imports from the package name `ohash/crypto`, which `package.json` maps to `./dist`, so `hash` and `serialize` tests fail with `Cannot find package 'ohash/crypto'`. After a local `pnpm build`, the same narrowed command passes.
+
+How to read this from the receipt:
+
+- The failure detail is **not** in the receipt `notes`; it is in the test log at `.green-slice/logs/latest.log`. `notes` only carries detection/narrowing remarks.
+- The receipt still reports `result: fail` and the command's real `exit_code`. green-slice does not soften an environmental failure into a pass — you decide whether to fix the environment (build, install a missing tool) and re-run `verify`, or treat it as a known environment limitation and record it.
+- Narrowing with `--files` helps isolate whether the failure is in the file you touched or elsewhere in the suite.
+
+## What `--files` narrowing actually supports
+
+`verify --files <path>` tries to run only the relevant tests instead of the whole suite. It is deliberately conservative:
+
+- **pytest** (including `.venv/bin/pytest` / `venv/bin/pytest`): the file paths are appended to the command. Note: `已把 --files 附加到 pytest。` ("appended --files to pytest").
+- **jest / vitest**: when a local `node_modules/.bin/jest` or `node_modules/.bin/vitest` is executable, green-slice narrows to it. Note: `已按 --files 缩窄为本地 vitest，未使用 npx。` ("narrowed to local vitest per --files, did not use npx"). The receipt records the **absolute** path to that binary; journals write it in relative form for readability.
+- **Anything else falls back safely.** A custom Node test script (`node scripts/test.mjs`) cannot be reliably narrowed to one file, so green-slice keeps the default command and notes `无法可靠缩窄到单文件，已退回默认测试命令。` ("cannot reliably narrow to a single file; fell back to the default test command"). This is documented behavior, not a bug — see [#24](https://github.com/jinchezuo/green-slice/issues/24) for the improvement candidate.
+
+When narrowing is not possible, the full command still runs, so acceptance stays honest; you just do not get the speed-up.
+
+## The receipt lists hundreds of `.venv/` files
+
+`files_changed` covers every dirty path in the repository, including untracked files. If the target repository's `.gitignore` does not ignore `.venv/`, a freshly created virtual environment can add a thousand entries to the receipt (and to the content hash).
+
+- This is correct behavior — untracked files are real changes — but noisy. See [#27](https://github.com/jinchezuo/green-slice/issues/27).
+- **Python ≥ 3.13** writes a `.venv/.gitignore` containing `*` automatically, so git ignores the whole directory and the problem disappears. Older Python or some `uv` versions do not create that file.
+- Fix: add `.venv/` (or your environment directory) to the repository's `.gitignore`. green-slice does not silently exclude untracked directories, because that would hide real untracked files from the receipt.
+
+Note that `.green-slice/` itself is always excluded from dirty paths, so writing the receipt never counts itself.
+
+## Why did the hook reject my commit?
+
+`hook pre-commit` checks the receipt against the current workspace. Exit code 2 means rejected; the message tells you which check failed:
+
+| Message (Chinese) | Meaning | Next step |
+| --- | --- | --- |
+| `没有回执，拒绝提交。…` | No receipt exists yet | Run `green-slice verify --slice "…"` first |
+| `回执结果是 fail，拒绝提交。…` | The receipt is a `fail` | Fix only this small step, then re-run `verify` |
+| `回执已过期：文件内容与验收时不一致，…` | Content hash changed since verification | Re-run `verify` |
+| `回执已过期：HEAD 或改动文件与现在的工作区不一致，…` | HEAD or the dirty-path set changed | Re-run `verify` |
+
+A fresh `pass` (or fresh `unverified`) receipt with a matching workspace prints `回执仍然有效，允许提交。` and exits 0. A clean workspace (no uncommitted changes) is allowed through without checking the receipt. The `fail` check runs before the staleness checks, so a `fail` receipt is rejected even if you have since reverted the failing edit.
+
+## The hook cannot find my receipt
+
+`verify` and the hook both read and write `.green-slice/receipt.json` under the directory they are given. Verifying from a subdirectory writes the receipt there, where the repository-root hook cannot see it. Run from the repository root, or point `--cwd` at the root.
+
+## Where to go next
+
+- Real `pass`/`fail` receipts and hook rejections: [docs/week-3.md](week-3.md) and [docs/week-5.md](week-5.md) (Chinese journals).
+- Improvement candidates collected during daily use: [#24](https://github.com/jinchezuo/green-slice/issues/24) (Node custom-script narrowing) and [#27](https://github.com/jinchezuo/green-slice/issues/27) (`.venv` dirty-path noise).

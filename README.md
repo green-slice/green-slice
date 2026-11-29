@@ -71,7 +71,7 @@ Put the resulting `green-slice` on your `PATH` so later commands can call it dir
 
 Platform support: macOS and Linux. Windows is not supported yet (process-group timeouts rely on Unix syscalls). CLI output and hook messages are currently in Chinese; English localization is tracked in [#20](https://github.com/jinchezuo/green-slice/issues/20).
 
-Three runnable examples live in [docs/examples.md](docs/examples.md).
+Three runnable examples live in [docs/examples.md](docs/examples.md). Common questions — command detection, reading a `fail` receipt on environmental test failures, `--files` narrowing limits, `.venv` dirty-path noise, and hook rejections — are collected in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## A one-to-two-minute tour
 
@@ -336,7 +336,7 @@ green-slice/
 
 **Week 3: polish on real projects.** First add the content hash, closing the hole where editing the same file after verification could still be committed — see [docs/week-3.md](docs/week-3.md) (Chinese). The rest is running against your own real Node / Python repositories, specifically handling wrong command detection, failed single-file test narrowing, timeouts, and Git hook false blocks or misses, and improving the quality of failure explanations.
 
-**Week 4: make it installable for others.** Publish the installation path (source build or prebuilt binaries), the comparison demo in the README, and at least three public examples. The demo should be watchable in one to two minutes: without verification the model says "done" early; with green-slice it stops and runs the tests.
+**Week 4: make it installable for others.** Publish the installation path (source build or prebuilt binaries), the comparison demo in the README, and at least three public examples. The demo should be watchable in one to two minutes: without verification the model says "done" early; with green-slice it stops and runs the tests. Details in [docs/week-4.md](docs/week-4.md) (Chinese).
 
 ## How to tell it actually helped
 

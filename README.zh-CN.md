@@ -71,7 +71,7 @@ go build -o green-slice ./cmd/green-slice
 
 平台支持：macOS 与 Linux。Windows 暂不支持（进程组超时依赖 Unix 系统调用）。CLI 输出与 hook 文案目前为中文，英文化见 [#20](https://github.com/jinchezuo/green-slice/issues/20)。
 
-三个可以直接跑的示例在 [docs/examples.zh-CN.md](docs/examples.zh-CN.md)。
+三个可以直接跑的示例在 [docs/examples.zh-CN.md](docs/examples.zh-CN.md)。常见问题——命令探测、环境性测试失败时怎么读 `fail` 回执、`--files` 缩窄的边界、`.venv` 脏路径噪音、hook 拒绝——收在 [docs/troubleshooting.zh-CN.md](docs/troubleshooting.zh-CN.md)。
 
 ## 一两分钟看完
 
@@ -336,7 +336,7 @@ green-slice/
 
 **第三周：用真项目打磨。** 先补上内容哈希，堵住验收后改同一文件仍能提交的洞，详见 [docs/week-3.md](docs/week-3.md)。其余仍是在自己的真实 Node / Python 仓库里跑，专门处理命令探测错误、单文件测试缩窄失败、超时，以及 Git hook 误拦或漏拦，并补齐失败时的说明质量。
 
-**第四周：让别人装得上。** 发布安装方式（源码编译或预编译二进制）、README 里的对比演示，以及最少三个公开示例。演示应能在一两分钟内看完：没有验收时模型提前说「做完了」，有 green-slice 时会停下并跑测试。
+**第四周：让别人装得上。** 发布安装方式（源码编译或预编译二进制）、README 里的对比演示，以及最少三个公开示例。演示应能在一两分钟内看完：没有验收时模型提前说「做完了」，有 green-slice 时会停下并跑测试。详见 [docs/week-4.md](docs/week-4.md)。
 
 ## 怎样算真正提高了效率
 
