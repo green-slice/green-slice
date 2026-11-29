@@ -1,195 +1,205 @@
 package cli
 
-const rootHelp = `green-slice — 对当前仓库做小步验收
+const rootHelp = `green-slice — small-step acceptance for the current repo
 
-用法:
-  green-slice [--cwd DIR] [--json] [--timeout SEC] <命令> [参数]
+Usage:
+  green-slice [--cwd DIR] [--json] [--timeout SEC] <command> [args]
 
-命令:
-  detect     探测测试与检查命令，写入 .green-slice.yml
-  verify     运行 test 并写出回执
-  receipt    打印最近一次回执
-  init       写入兜底规则，并可选安装 Git hook
-  hook       给 pre-commit 用，检查最近一张回执
-  mcp        在标准输入输出上提供 detect、verify、receipt
+Commands:
+  detect     Detect test and lint commands and write .green-slice.yml
+  verify     Run test and write a receipt
+  receipt    Print the latest receipt
+  init       Write the fallback rule and optionally install a Git hook
+  hook       For pre-commit: check the latest receipt
+  mcp        Serve detect, verify, and receipt over stdin/stdout
 
-全局参数:
-  --cwd DIR       项目根目录，默认当前目录。没有 git 也可以。
-  --json          机器可读 JSON 打到标准输出
-  --timeout SEC   单条命令超时。秒数（60）或时长（500ms、1m）。默认 60 秒，
-                  并覆盖配置里的 timeout_seconds
-  -h, --help      显示帮助
+Global flags:
+  --cwd DIR       Project root. Defaults to the current directory. Git is optional.
+  --json          Machine-readable JSON on stdout
+  --timeout SEC   Per-command timeout. A number of seconds (60) or a duration
+                  (500ms, 1m). Default 60s. Overrides timeout_seconds in config.
+  -h, --help      Show help
 
-退出码:
-  0  验收 pass，或带 --allow-unverified 的 unverified
-  1  验收 fail
-  2  用法错误、内部错误，或未经允许的 unverified
+Exit codes:
+  0  verify result pass, or unverified with --allow-unverified
+  1  verify result fail
+  2  usage error, internal error, or unverified without --allow-unverified
 
-成功示例:
+Success:
   green-slice detect
-  green-slice verify --slice "给登录接口加上限流"
+  green-slice verify --slice "add rate limiting to the login endpoint"
 
-失败示例:
+Failure:
   green-slice verify
-  # 退出码 2。下一步：加上 --slice
+  # exit 2. Next: add --slice
 
-  green-slice verify --slice "修复计算错误"
-  # 测试失败时退出码 1，回执 result 为 fail。
-  # 下一步：只修这一小步，然后重新运行同一条 verify
+  green-slice verify --slice "fix the calculation"
+  # exit 1 when tests fail. The receipt result is fail.
+  # Next: fix only this step, then run the same verify again
 
-下一步:
-  在项目根目录运行 green-slice detect
+Next:
+  From the project root, run green-slice detect
 `
 
-const detectHelp = `green-slice detect — 探测当前仓库已有的测试和检查命令
+const detectHelp = `green-slice detect — find the test and lint commands this repo already has
 
-用法:
+Usage:
   green-slice detect [--force]
 
-参数:
-  --force    重建 test、lint 和 detected。默认保留已写的 test / lint。
-             timeout_seconds、allow_install、allow_full_build 都会保留。
+Flags:
+  --force    Rewrite test, lint, and detected. Existing test / lint values are
+             kept unless you pass this. timeout_seconds, allow_install, and
+             allow_full_build are always kept.
 
-探测只读仓库里的文件，不访问网络，也不安装依赖。
-verify 只运行 test；lint 会写入配置，这一版不执行。
+Detection only reads files in the repo. It does not use the network or install
+dependencies. verify runs test only. lint is written to the config and not run
+in this version.
 
-成功示例:
+Success:
   green-slice detect
-  # 打印「默认会跑什么」和「还发现了什么」，并写入 .green-slice.yml
+  # Prints what will run by default and what else was found, and writes
+  # .green-slice.yml
 
   green-slice --json detect
-  # 标准输出是 JSON，字段含 test、lint、test_candidates
+  # stdout is JSON, including test, lint, and test_candidates
 
-失败示例:
+Failure:
   green-slice detect --force
-  # 会覆盖你手写的 test。若不希望覆盖，去掉 --force 再跑一次。
+  # Overwrites a hand-written test. Drop --force and run again to keep it.
 
-下一步:
-  看完探测结果后运行 green-slice verify --slice "这一小步要做什么"
+Next:
+  After reading the result, run green-slice verify --slice "what this step does"
 `
 
-const verifyHelp = `green-slice verify — 按 .green-slice.yml 运行 test，并写出回执
+const verifyHelp = `green-slice verify — run the test from .green-slice.yml and write a receipt
 
-用法:
+Usage:
   green-slice verify --slice TEXT [--files A,B] [--allow-unverified]
 
-参数:
-  --slice TEXT          必填。这一小步的一句话意图。文本以 - 开头时写成 --slice=-文本
-  --files A,B           逗号分隔的文件。命令是 pytest，或路径最后一段是 pytest 时追加路径。
-                        jest / vitest 只在 node_modules/.bin 里已有二进制时改用本地命令，不用 npx。
-                        手写 test 与探测默认不同时不替换。判断不了就跑默认 test，并在 notes 里说明
-  --allow-unverified    结果仍是 unverified，但退出码为 0
+Flags:
+  --slice TEXT          Required. One sentence for this step. If the text starts
+                        with -, write --slice=-text
+  --files A,B           Comma-separated files. Appended when the command is pytest,
+                        or its last path segment is pytest. jest / vitest switch to
+                        the local binary only when it already exists under
+                        node_modules/.bin. npx is not used. A hand-written test that
+                        differs from the detected default is not replaced. Otherwise
+                        the default test runs, and notes say so
+  --allow-unverified    The result stays unverified, but the exit code is 0
 
-成功示例:
-  green-slice verify --slice "给登录接口加上限流"
-  # 测试通过时退出码 0，回执 result 为 pass
+Success:
+  green-slice verify --slice "add rate limiting to the login endpoint"
+  # exit 0 when tests pass. The receipt result is pass
 
-  green-slice --json --timeout 30 verify --slice "给登录接口加上限流" --allow-unverified
-  # 标准输出是符合 schemas/receipt.schema.json 的回执
+  green-slice --json --timeout 30 verify --slice "add rate limiting to the login endpoint" --allow-unverified
+  # stdout is a receipt matching schemas/receipt.schema.json
 
-失败示例:
+Failure:
   green-slice verify
-  # 退出码 2。下一步：加上 --slice
+  # exit 2. Next: add --slice
 
-  green-slice verify --slice "修复计算错误"
-  # 有命令非零退出时退出码 1，result 为 fail。
-  # 下一步：只修这一小步，然后重新运行同一条 verify
+  green-slice verify --slice "fix the calculation"
+  # exit 1 when a command exits non-zero. The result is fail.
+  # Next: fix only this step, then run the same verify again
 
-  green-slice verify --slice "补充一处文案修改"
-  # 没有测试命令时退出码 2，result 为 unverified，unverified_reason 为 no_test_command。
-  # 下一步：补上测试，或显式加上 --allow-unverified
+  green-slice verify --slice "adjust one piece of copy"
+  # exit 2 when there is no test command. The result is unverified and
+  # unverified_reason is no_test_command.
+  # Next: add a test, or pass --allow-unverified
 
-回执写在 .green-slice/receipt.json。命令输出截断后写在 .green-slice/logs/latest.log。
+The receipt is .green-slice/receipt.json. Truncated command output is
+.green-slice/logs/latest.log.
 `
 
-const receiptHelp = `green-slice receipt — 打印最近一次回执
+const receiptHelp = `green-slice receipt — print the latest receipt
 
-用法:
+Usage:
   green-slice receipt
 
-成功示例:
+Success:
   green-slice receipt
-  # 打印 .green-slice/receipt.json
+  # Prints .green-slice/receipt.json
 
   green-slice --json receipt
-  # 同样是这份 JSON，方便 MCP 或 hook 读取
+  # The same JSON, for MCP or a hook
 
-失败示例:
+Failure:
   green-slice receipt
-  # 还没有回执时退出码 2。
-  # 下一步：先运行 green-slice verify --slice "这一小步要做什么"
+  # exit 2 when there is no receipt yet.
+  # Next: run green-slice verify --slice "what this step does"
 
-下一步:
-  若回执是 fail，只修这一小步后再 verify。不要扩大范围。
+Next:
+  If the receipt is fail, fix only this step and verify again. Do not widen the change.
 `
 
-const initHelp = `green-slice init — 写入兜底规则，并可选安装 Git hook
+const initHelp = `green-slice init — write the fallback rule and optionally install a Git hook
 
-用法:
+Usage:
   green-slice init [--yes | --no-hook]
 
-不复制 Cursor 插件。插件由 Cursor 加载本仓库的 cursor-plugin/。
-init 只写入 .cursor/rules/green-slice.mdc。没有 hook 时，这条规则可以被忽略。
+This does not copy the Cursor plugin. Cursor loads cursor-plugin/ from this repo.
+init only writes .cursor/rules/green-slice.mdc. Without the hook, that rule can be ignored.
 
-参数:
-  --yes       在 git 仓库里安装 pre-commit，不询问
-  --no-hook   只写规则，不安装 hook
+Flags:
+  --yes       Install the pre-commit hook in a git repo, without asking
+  --no-hook   Write the rule only. Do not install a hook
 
-已有别人的 pre-commit 时不覆盖，退出码 2。
+If pre-commit already belongs to someone else, it is left in place and the exit code is 2.
 
-成功示例:
+Success:
   green-slice init --yes
-  # 写入规则，并安装会调用 green-slice hook pre-commit 的 hook
+  # Writes the rule and installs a hook that runs green-slice hook pre-commit
 
   green-slice init
-  # 询问是否安装。回答 n 或直接回车：只写规则，退出码 0
+  # Asks whether to install the hook. n or Enter: write the rule only, exit 0
 
-失败示例:
+Failure:
   green-slice init --yes
-  # 若 .git/hooks/pre-commit 已是别的脚本，退出码 2，文件保持原样。
-  # 下一步：把 green-slice hook pre-commit 加进现有 hook，或移走该文件后再 --yes
+  # exit 2 when .git/hooks/pre-commit is already another script. The file is unchanged.
+  # Next: add green-slice hook pre-commit to that hook, or move the file and pass --yes again
 
-下一步:
-  改完代码后运行 green-slice verify --slice "这一小步要做什么"
+Next:
+  After changing code, run green-slice verify --slice "what this step does"
 `
 
-const hookHelp = `green-slice hook pre-commit — 提交前检查最近一张回执
+const hookHelp = `green-slice hook pre-commit — check the latest receipt before a commit
 
-用法:
+Usage:
   green-slice hook pre-commit
 
-有未提交改动时，下面三种情况拒绝提交，退出码 2：
-  没有回执
-  回执 result 是 fail
-  回执过期：HEAD 变了，或改动文件集合与回执不一致
+When the work tree is dirty, a commit is rejected with exit code 2 in three cases:
+  there is no receipt
+  the receipt result is fail
+  the receipt is stale: HEAD changed, or the set of changed files does not match
 
-新鲜的 unverified 放行。工作区干净也放行。这个命令不跑测试。
+A fresh unverified receipt is allowed. A clean work tree is allowed. This command does not run tests.
 
-成功示例:
+Success:
   green-slice hook pre-commit
-  # 回执仍然有效，退出码 0
+  # The receipt is still valid. Exit code 0
 
-失败示例:
+Failure:
   green-slice hook pre-commit
-  # 没有回执时退出码 2。
-  # 下一步：green-slice verify --slice "这一小步要做什么"
+  # exit 2 when there is no receipt.
+  # Next: green-slice verify --slice "what this step does"
 `
 
-const mcpHelp = `green-slice mcp — 给 Cursor 插件用的 MCP 服务
+const mcpHelp = `green-slice mcp — MCP server for the Cursor plugin
 
-用法:
+Usage:
   green-slice mcp
 
-从标准输入读取 JSON-RPC。每条消息是一行 JSON，消息内部不能再换行。读端仍接受旧的 Content-Length 帧。
-工具只有 detect、verify、receipt，内部调用同一条 CLI 逻辑，不另跑一套测试。
-verify 的 slice 必填。单条命令默认 60 秒超时。
+Reads JSON-RPC from stdin. Each message is one line of JSON, with no newline inside it.
+The reader still accepts the older Content-Length framing.
+The only tools are detect, verify, and receipt. They call the same CLI logic and do not run a separate test suite.
+verify requires slice. Each command times out after 60 seconds unless configured otherwise.
 
-成功示例:
+Success:
   green-slice mcp
-  # 由 Cursor 按 mcp.json 启动。verify 返回的文本是回执 JSON
+  # Started by Cursor from mcp.json. verify returns the receipt JSON as text
 
-失败示例:
+Failure:
   green-slice mcp --cwd /tmp
-  # mcp 不接受业务参数，cwd 放在工具参数里。退出码 2。
-  # 下一步：运行 green-slice mcp，不要加其它参数
+  # mcp takes no business flags. Pass cwd inside the tool arguments. Exit code 2.
+  # Next: run green-slice mcp with no extra arguments
 `

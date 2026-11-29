@@ -2,7 +2,7 @@ English | [简体中文](troubleshooting.zh-CN.md)
 
 # Troubleshooting and FAQ
 
-Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). The CLI prints its messages in Chinese for now (English localization is tracked in [#20](https://github.com/jinchezuo/green-slice/issues/20)); the original wording is quoted below with an English explanation. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
+Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). `green-slice --help` is English. The messages quoted below are still Chinese (the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20)); each one has an English explanation. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
 
 ## Detection picked a command I did not expect
 

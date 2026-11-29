@@ -2,7 +2,7 @@
 
 # 排错与常见问题
 
-这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。CLI 文案目前仍是中文（英文化见 [#20](https://github.com/jinchezuo/green-slice/issues/20)），下面直接引用原文。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
+这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。`green-slice --help` 已是英文。下面引用的运行时文案仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
 
 ## 探测出来的命令不是我想要的
 

@@ -15,8 +15,12 @@ func TestHelpAndInit(t *testing.T) {
 	if code := Main([]string{"--help"}); code != 0 {
 		t.Fatalf("help %d %s", code, errOut.String())
 	}
-	if !strings.Contains(out.String(), "detect") || !strings.Contains(out.String(), "失败示例") {
-		t.Fatalf("help:\n%s", out.String())
+	help := out.String()
+	if !strings.Contains(help, "detect") || !strings.Contains(help, "Failure:") {
+		t.Fatalf("help:\n%s", help)
+	}
+	if strings.Contains(help, "用法") || strings.Contains(help, "失败示例") {
+		t.Fatalf("help is still Chinese:\n%s", help)
 	}
 
 	out.Reset()
