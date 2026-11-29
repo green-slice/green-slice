@@ -234,7 +234,7 @@ func TestInstallHooksGitTimeoutKillsChildren(t *testing.T) {
 	start := time.Now()
 	msg, code := Install(t.TempDir())
 	elapsed := time.Since(start)
-	if code != 2 || !strings.Contains(msg, "git 读取 hooks 目录超时") {
+	if code != 2 || !strings.Contains(msg, "git timed out reading the hooks directory") {
 		t.Fatalf("code %d msg %s", code, msg)
 	}
 	if elapsed > 3*time.Second {
@@ -253,11 +253,11 @@ func TestInstallHooksGitTimeoutKillsChildren(t *testing.T) {
 func TestInstallReportsHooksGitTimeout(t *testing.T) {
 	old := readHooksGit
 	readHooksGit = func(string) ([]byte, error) {
-		return nil, fmt.Errorf("git 读取 hooks 目录超时")
+		return nil, fmt.Errorf("git timed out reading the hooks directory")
 	}
 	t.Cleanup(func() { readHooksGit = old })
 	msg, code := Install(t.TempDir())
-	if code != 2 || !strings.Contains(msg, "git 读取 hooks 目录超时") {
+	if code != 2 || !strings.Contains(msg, "git timed out reading the hooks directory") {
 		t.Fatalf("code %d msg %s", code, msg)
 	}
 }

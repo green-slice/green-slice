@@ -62,7 +62,7 @@ func TestInitRefusesForeignHook(t *testing.T) {
 	}
 	_, errOut := capture(t)
 	code := Main([]string{"--cwd", dir, "init", "--yes"})
-	if code != 2 || !strings.Contains(errOut.String(), "没有覆盖") {
+	if code != 2 || !strings.Contains(errOut.String(), "Did not overwrite") {
 		t.Fatalf("code %d %s", code, errOut.String())
 	}
 	body, err := os.ReadFile(path)

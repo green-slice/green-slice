@@ -40,22 +40,22 @@ func WriteRule(root string) error {
 func Install(root string) (string, int) {
 	hooksDir, err := hooksDirectory(root)
 	if err != nil {
-		return fmt.Sprintf("内部错误：读取 hooks 目录失败：%v\n下一步：确认这是 git 仓库后重新运行 green-slice init --yes\n", err), 2
+		return fmt.Sprintf("internal error: failed to read the hooks directory: %v\nNext: make sure this is a git repository, then run green-slice init --yes again\n", err), 2
 	}
 	if err := os.MkdirAll(hooksDir, 0o755); err != nil {
-		return "内部错误：无法创建 hooks 目录。下一步：检查该目录是否可写。\n", 2
+		return "internal error: could not create the hooks directory. Next: check that the directory is writable.\n", 2
 	}
 	path := filepath.Join(hooksDir, "pre-commit")
 	if data, err := os.ReadFile(path); err == nil && !Ours(string(data)) {
-		return "已有别的 pre-commit hook（" + path + "），没有覆盖。下一步：把 `green-slice hook pre-commit` 加进现有 hook，或移走该文件后重新运行 green-slice init --yes\n", 2
+		return "Another pre-commit hook already exists (" + path + "). Did not overwrite it. Next: add `green-slice hook pre-commit` to the existing hook, or move that file and run green-slice init --yes again\n", 2
 	}
 	bin, resolved := resolveBinary()
 	if err := os.WriteFile(path, []byte(ScriptFor(bin)), 0o755); err != nil {
-		return "内部错误：写入 pre-commit 失败。下一步：检查 hooks 目录是否可写。\n", 2
+		return "internal error: failed to write pre-commit. Next: check that the hooks directory is writable.\n", 2
 	}
-	msg := "已安装 pre-commit hook：" + path + "。有未提交改动时，回执缺失、过期或 fail 会拒绝提交；新鲜的 unverified 可以提交。"
+	msg := "Installed the pre-commit hook at " + path + ". When there are uncommitted changes, a missing, stale, or fail receipt rejects the commit; a fresh unverified receipt is allowed."
 	if !resolved {
-		msg += " 未能解析 green-slice 的绝对路径，hook 调用 PATH 里的命令。下一步：把 green-slice 加入 PATH。"
+		msg += " Could not resolve an absolute path for green-slice, so the hook calls the command on PATH. Next: put green-slice on PATH."
 	}
 	return msg + "\n", 0
 }
@@ -99,7 +99,7 @@ var readHooksGit = func(root string) ([]byte, error) {
 	case <-time.After(hooksGitTimeout):
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		<-wait
-		return nil, fmt.Errorf("git 读取 hooks 目录超时")
+		return nil, fmt.Errorf("git timed out reading the hooks directory")
 	}
 }
 
@@ -110,7 +110,7 @@ func hooksDirectory(root string) (string, error) {
 	}
 	dir := strings.TrimSpace(string(out))
 	if dir == "" {
-		return "", fmt.Errorf("git 没有返回 hooks 目录")
+		return "", fmt.Errorf("git did not return a hooks directory")
 	}
 	if !filepath.IsAbs(dir) {
 		dir = filepath.Join(root, dir)
