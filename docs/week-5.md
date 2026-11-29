@@ -30,6 +30,8 @@
 | 2026-11-29 23:24 | 同上 | 本地 `pnpm build` 之后再 `verify --slice "补上 dist 后再验收 hash" --files test/hash.test.ts` | `pass`，退出码 0 | 440 毫秒。`dist` 被仓库忽略，没有提交。 |
 | 2026-11-29 23:24 | 同上 | `verify --slice "补上 dist 后再验收 serialize" --files test/serialize.test.ts` | `pass`，退出码 0 | 578 毫秒。 |
 | 2026-11-29 23:24 | 同上 | `verify --slice "只验收 crypto 源码" --files test/crypto.test.ts` | `pass`，退出码 0 | 451 毫秒。不依赖 `dist`。 |
+| 2026-11-29 23:47 | 同上 | `verify --slice "只验收 bundle 体积" --files test/bundle.test.ts` | `pass`，退出码 0 | 457 毫秒。同一条 vitest 缩窄。脏路径只有 `.green-slice.yml`。 |
+| 2026-11-29 23:47 | 同上 | 这份 `pass` 回执上跑 `hook pre-commit` | 退出码 0 | 文案是回执仍然有效，允许提交。没有推送。 |
 
 `detect` 写出 `test: pnpm test`，语言 `node`，包管理器 `pnpm`。`verify` 跑的就是 `pnpm test`，15954 毫秒，退出码 0。当时的脏路径只有这次探测写出的 `.green-slice.yml`。随后 `hook pre-commit` 退出码 0：回执是新鲜的 `pass`，允许提交。
 
@@ -266,6 +268,24 @@ utils 那次的回执（`repo_root` 和 `content_hash` 用占位，命令里的�
 
 补上 `dist` 之后连续三轮（hash、serialize、crypto）都是缩窄后的 `pass`，备注相同，没有新的摩擦。构建产物没有进 git。
 
+2026-11-29 23:47（香港）又跑了两轮，都没有新摩擦。`verify --files test/bundle.test.ts` 是 `pass`，退出码 0，457 毫秒。命令仍是本地 `node_modules/.bin/vitest run test/bundle.test.ts`（回执里是绝对路径）。备注仍是「配置里有 lint（pnpm run lint）。这一版 verify 只运行 test。」和「已按 --files 缩窄为本地 vitest，未使用 npx。」脏路径只有 `.green-slice.yml`。接着 `hook pre-commit` 退出码 0，原文是：
+
+```text
+回执仍然有效，允许提交。
+```
+
+`git diff` 为空。远端 ohash 没有新提交。
+
 ## 还没碰到
 
-探测把测试命令认错、回执或 hook 文案看不懂。这几次没有碰到。
+探测把测试命令认错、回执或 hook 文案看不懂。收尾这两轮也没有碰到。
+
+## 小结
+
+第五周用四个浅克隆看日用，都没有往那些仓库推送：`dsh-interpret` `2f0ac54`、Click `08b803c`、itsdangerous `672971d`、ohash `764b0a3`。
+
+必测场景都有真实回执：`pass`、`fail`、没有回执时 hook 拒绝、验收后改内容 hook 拒绝、`fail` 回执 hook 拒绝、pytest 单文件缩窄、vitest 单文件缩窄、验收后再验一轮。
+
+留下的改进候选是 [#24](https://github.com/jinchezuo/green-slice/issues/24)（Node 自定义 test 脚本不按 `--files` 缩窄，现在是安全回退）和 [#27](https://github.com/jinchezuo/green-slice/issues/27)（未忽略的 `.venv` 把脏路径撑爆）。ohash 缺 `dist` 导致的失败与 Click 分页器同类，只留在台账里。
+
+ohash 本地构建之后，hash、serialize、crypto、bundle，再加上这份回执上的 hook，连续五轮没有新摩擦。按 [#17](https://github.com/jinchezuo/green-slice/issues/17) 的停止条件，日用试跑可以收在这里。
