@@ -121,7 +121,7 @@ func TestPythonEmpty(t *testing.T) {
 		t.Fatalf("%#v", rec)
 	}
 	validate(t, []byte(stdout))
-	if !strings.Contains(stderr, "下一步") {
+	if !strings.Contains(stderr, "Next: add a test command") {
 		t.Fatalf("stderr %s", stderr)
 	}
 

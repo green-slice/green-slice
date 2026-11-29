@@ -2,7 +2,7 @@
 
 # 排错与常见问题
 
-这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。`green-slice --help` 和 `hook pre-commit` 的文案已是英文。下面其余运行时文案仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。week 留档引用的是当天跑出来的中文原文。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
+这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。`green-slice --help`、`hook pre-commit` 和 `verify` 自己的文案已是英文。`detect` 抄进回执的备注仍是中文，`detect`、`init`、`receipt` 和 MCP 的输出也仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。week 留档引用的是当天跑出来的原文。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
 
 ## 探测出来的命令不是我想要的
 
@@ -31,9 +31,9 @@
 
 `verify --files <路径>` 会尽量只跑相关测试，而不是整套。它刻意保守：
 
-- **pytest**（含 `.venv/bin/pytest` / `venv/bin/pytest`）：把文件路径追加到命令后面。备注：`已把 --files 附加到 pytest。`
-- **jest / vitest**：本机 `node_modules/.bin/jest` 或 `node_modules/.bin/vitest` 可执行时，缩窄到它。备注：`已按 --files 缩窄为本地 vitest，未使用 npx。` 回执里记的是这个二进制的**绝对路径**；台账为了好读写成相对形式。
-- **其余一律安全退回。** 自定义 Node 测试脚本（`node scripts/test.mjs`）没法可靠缩到单文件，于是保留默认命令，并备注 `无法可靠缩窄到单文件，已退回默认测试命令。` 这是写明的行为，不是 bug——改进候选见 [#24](https://github.com/jinchezuo/green-slice/issues/24)。
+- **pytest**（含 `.venv/bin/pytest` / `venv/bin/pytest`）：把文件路径追加到命令后面。备注：`Appended --files to pytest.`
+- **jest / vitest**：本机 `node_modules/.bin/jest` 或 `node_modules/.bin/vitest` 可执行时，缩窄到它。备注：`Narrowed to the local vitest binary from --files. Did not use npx.` 回执里记的是这个二进制的**绝对路径**；台账为了好读写成相对形式。
+- **其余一律安全退回。** 自定义 Node 测试脚本（`node scripts/test.mjs`）没法可靠缩到单文件，于是保留默认命令，并备注 `Could not reliably narrow to one file. Fell back to the default test command.` 这是写明的行为，不是 bug——改进候选见 [#24](https://github.com/jinchezuo/green-slice/issues/24)。
 
 不能缩窄时，全量命令照样跑，验收仍然诚实，只是没有提速。
 

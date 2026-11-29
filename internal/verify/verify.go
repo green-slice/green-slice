@@ -33,20 +33,20 @@ type Options struct {
 func Execute(opts Options) (stdout, stderr string, code int) {
 	slice := strings.TrimSpace(opts.Slice)
 	if slice == "" {
-		return "", "缺少 --slice。下一步：用一句话说明这一小步，例如 green-slice verify --slice \"给登录接口加上限流\"\n", 2
+		return "", "Missing --slice. Next: describe this step in one sentence, for example green-slice verify --slice \"add rate limiting to the login endpoint\"\n", 2
 	}
 	root, err := filepath.Abs(opts.Root)
 	if err != nil {
-		return "", fmt.Sprintf("内部错误：%v\n下一步：确认 --cwd 指向一个目录。\n", err), 2
+		return "", fmt.Sprintf("internal error: %v\nNext: make sure --cwd points at a directory.\n", err), 2
 	}
 	info, err := os.Stat(root)
 	if err != nil || !info.IsDir() {
-		return "", fmt.Sprintf("找不到目录 %s。下一步：用 --cwd 指向项目根目录。\n", opts.Root), 2
+		return "", fmt.Sprintf("Directory not found: %s. Next: point --cwd at the project root.\n", opts.Root), 2
 	}
 
 	file, existed, err := config.LoadOptional(root)
 	if err != nil {
-		return "", fmt.Sprintf("内部错误：%v\n下一步：检查 .green-slice.yml 是不是合法的 YAML。\n", err), 2
+		return "", fmt.Sprintf("internal error: %v\nNext: check that .green-slice.yml is valid YAML.\n", err), 2
 	}
 	scan := detect.Scan(root)
 
@@ -70,16 +70,16 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		timeout = opts.Timeout
 	}
 	if timeout <= 0 {
-		return "", "超时必须是正数。下一步：用 --timeout 60 或在 .green-slice.yml 里设置 timeout_seconds。\n", 2
+		return "", "Timeout must be positive. Next: use --timeout 60, or set timeout_seconds in .green-slice.yml.\n", 2
 	}
 
 	var notes []string
 	notes = append(notes, scan.Notes...)
 	if !existed {
-		notes = append(notes, "未找到 .green-slice.yml，已按本次探测执行，没有写配置文件。下一步：可以运行 green-slice detect 把结果存下来。")
+		notes = append(notes, "No .green-slice.yml found. Ran with this detection and did not write a config file. Next: run green-slice detect to save the result.")
 	}
 	if lint, ok := file.LintValue(); ok && lint != "" {
-		notes = append(notes, "配置里有 lint（"+lint+"）。这一版 verify 只运行 test。")
+		notes = append(notes, "Config has lint ("+lint+"). This version of verify runs test only.")
 	}
 
 	reason := ""
@@ -88,10 +88,10 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 	case strings.TrimSpace(command) == "":
 		if scan.Language == "unknown" && !scan.HasNode && !scan.HasPython {
 			reason = "detect_failed"
-			notes = append(notes, "未能识别 Node 或 Python 项目，也没有手写测试命令。下一步：在 .green-slice.yml 写上 test，或加上该语言的测试入口。")
+			notes = append(notes, "Could not recognize a Node or Python project, and there is no handwritten test command. Next: set test in .green-slice.yml, or add a test entry for that language.")
 		} else {
 			reason = "no_test_command"
-			notes = append(notes, "未在 package.json、pyproject.toml 或 Makefile 中发现可用的测试命令。")
+			notes = append(notes, "No usable test command found in package.json, pyproject.toml, or a Makefile.")
 		}
 	default:
 		runCmd, narrowNote := narrow(root, command, commandSet, scan, opts.Files)
@@ -100,10 +100,10 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		}
 		ran := run.Run(root, runCmd, timeout)
 		if logErr := writeLog(root, runCmd, ran); logErr != nil {
-			return "", fmt.Sprintf("内部错误：写入日志失败：%v\n", logErr), 2
+			return "", fmt.Sprintf("internal error: failed to write the log: %v\n", logErr), 2
 		}
 		if ran.Truncated {
-			notes = append(notes, "标准输出或错误输出已截断，见 .green-slice/logs/latest.log。")
+			notes = append(notes, "Stdout or stderr was truncated. See .green-slice/logs/latest.log.")
 		}
 		cmd := receipt.Command{
 			Cmd:        runCmd,
@@ -116,20 +116,20 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		switch {
 		case ran.TimedOut:
 			reason = "timeout"
-			notes = append(notes, fmt.Sprintf("命令超时（%s），已杀掉子进程。下一步：加长 --timeout，或把这一小步拆得更短。", timeout))
+			notes = append(notes, fmt.Sprintf("Command timed out (%s). The child process was killed. Next: raise --timeout, or make this step smaller.", timeout))
 		case ran.StartErr != nil:
 			reason = "detect_failed"
-			notes = append(notes, fmt.Sprintf("无法启动命令 %q：%v。下一步：确认命令存在，或在 .green-slice.yml 里改掉 test。", runCmd, ran.StartErr))
+			notes = append(notes, fmt.Sprintf("Could not start command %q: %v. Next: make sure the command exists, or change test in .green-slice.yml.", runCmd, ran.StartErr))
 		}
 	}
 
 	git, err := gitinfo.Inspect(root, opts.Files)
 	if err != nil {
-		return "", fmt.Sprintf("内部错误：读取 git 状态失败：%v\n下一步：确认 git 可用，或在没有 .git 的目录里重试。\n", err), 2
+		return "", fmt.Sprintf("internal error: failed to read git status: %v\nNext: make sure git works, or retry in a directory that has no .git.\n", err), 2
 	}
 	contentHash, err := gitinfo.ContentHash(root, git.Files)
 	if err != nil {
-		return "", fmt.Sprintf("内部错误：计算内容哈希失败：%v\n下一步：确认改动文件仍可读后重新运行 green-slice verify。\n", err), 2
+		return "", fmt.Sprintf("internal error: failed to hash file contents: %v\nNext: make sure the changed files are still readable, then run green-slice verify again.\n", err), 2
 	}
 
 	result := "pass"
@@ -155,13 +155,13 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		Notes:            notes,
 	}
 	if err := receipt.Write(root, rec); err != nil {
-		return "", fmt.Sprintf("内部错误：写回执失败：%v\n", err), 2
+		return "", fmt.Sprintf("internal error: failed to write the receipt: %v\n", err), 2
 	}
 
 	code = exitCode(result, opts.AllowUnverified)
 	body, err := receipt.MarshalJSONPretty(rec)
 	if err != nil {
-		return "", fmt.Sprintf("内部错误：编码回执失败：%v\n", err), 2
+		return "", fmt.Sprintf("internal error: failed to encode the receipt: %v\n", err), 2
 	}
 	if opts.JSON {
 		stdout = string(body)
@@ -186,20 +186,20 @@ func narrow(root, command string, fromConfig bool, scan detect.Result, files []s
 		return command, ""
 	}
 	if pytestCommand(command) {
-		return command + " " + quoted, "已把 --files 附加到 pytest。"
+		return command + " " + quoted, "Appended --files to pytest."
 	}
 	// A configured test that is not the detected default is handwritten, including
 	// when detection found no default at all. Never replace that command.
 	if fromConfig && (scan.DefaultTest == "" || command != scan.DefaultTest) {
-		return command, "手写的 test 优先，未按 --files 缩窄。"
+		return command, "Handwritten test takes priority. Did not narrow with --files."
 	}
 	if scan.Vitest || scan.Jest {
 		if bin, note, ok := localNodeRunner(root, scan); ok {
 			return bin + " " + quoted, note
 		}
-		return command, "仓库声明了 jest 或 vitest，但没有 node_modules/.bin 里的对应二进制，未缩窄，也没有联网安装。"
+		return command, "The repo declares jest or vitest, but node_modules/.bin has no matching binary. Did not narrow, and did not install anything."
 	}
-	return command, "无法可靠缩窄到单文件，已退回默认测试命令。"
+	return command, "Could not reliably narrow to one file. Fell back to the default test command."
 }
 
 func pytestCommand(command string) bool {
@@ -219,13 +219,13 @@ func localNodeRunner(root string, scan detect.Result) (string, string, bool) {
 	jestBin, jestOK := localBin(root, "jest")
 	preferVitest := scan.Vitest && (!scan.Jest || hasFile(root, "vitest.config.ts", "vitest.config.js", "vitest.config.mjs", "vitest.config.cjs", "vitest.config.mts"))
 	if preferVitest && vitestOK {
-		return quoteArg(vitestBin) + " run", "已按 --files 缩窄为本地 vitest，未使用 npx。", true
+		return quoteArg(vitestBin) + " run", "Narrowed to the local vitest binary from --files. Did not use npx.", true
 	}
 	if scan.Jest && jestOK {
-		return quoteArg(jestBin), "已按 --files 缩窄为本地 jest，未使用 npx。", true
+		return quoteArg(jestBin), "Narrowed to the local jest binary from --files. Did not use npx.", true
 	}
 	if scan.Vitest && vitestOK {
-		return quoteArg(vitestBin) + " run", "已按 --files 缩窄为本地 vitest，未使用 npx。", true
+		return quoteArg(vitestBin) + " run", "Narrowed to the local vitest binary from --files. Did not use npx.", true
 	}
 	return "", "", false
 }
@@ -335,25 +335,25 @@ func exitCode(result string, allowUnverified bool) int {
 
 func human(r receipt.Receipt, path string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "结果: %s\n", r.Result)
+	fmt.Fprintf(&b, "Result: %s\n", r.Result)
 	if r.UnverifiedReason != nil {
-		fmt.Fprintf(&b, "未验证: %s\n", *r.UnverifiedReason)
+		fmt.Fprintf(&b, "Unverified: %s\n", *r.UnverifiedReason)
 	}
 	fmt.Fprintf(&b, "slice: %s\n", r.Slice)
 	if len(r.Commands) == 0 {
-		b.WriteString("命令: （无）\n")
+		b.WriteString("Command: (none)\n")
 	}
 	for _, c := range r.Commands {
-		exit := "无"
+		exit := "none"
 		if c.ExitCode != nil {
 			exit = strconv.Itoa(*c.ExitCode)
 		}
-		fmt.Fprintf(&b, "命令: %s\n退出码: %s\n耗时: %dms\n", c.Cmd, exit, c.DurationMS)
+		fmt.Fprintf(&b, "Command: %s\nExit code: %s\nDuration: %dms\n", c.Cmd, exit, c.DurationMS)
 		if c.TimedOut {
-			b.WriteString("超时: 是\n")
+			b.WriteString("Timed out: yes\n")
 		}
 	}
-	fmt.Fprintf(&b, "回执: %s\n", path)
+	fmt.Fprintf(&b, "Receipt: %s\n", path)
 	return b.String()
 }
 
@@ -361,14 +361,14 @@ func nextStep(result, reason, slice string) string {
 	quoted := strconv.Quote(slice)
 	switch {
 	case result == "fail":
-		return "下一步：只修这一小步，然后重新运行 green-slice verify --slice " + quoted + "\n"
+		return "Next: fix only this step, then run green-slice verify --slice " + quoted + " again\n"
 	case reason == "timeout":
-		return "下一步：加长 --timeout，或缩小这一小步后再运行 green-slice verify --slice " + quoted + "\n"
+		return "Next: raise --timeout, or make this step smaller, then run green-slice verify --slice " + quoted + " again\n"
 	case reason == "no_test_command":
-		return "下一步：在项目里加上测试命令，或运行 green-slice detect 后手写 .green-slice.yml 的 test。若接受未验证，可加 --allow-unverified。\n"
+		return "Next: add a test command in the project, or run green-slice detect and set test in .green-slice.yml. To accept unverified, add --allow-unverified.\n"
 	case reason == "detect_failed":
-		return "下一步：检查 test 命令是否存在。语言无法识别时，在 .green-slice.yml 写上 test。\n"
+		return "Next: check that the test command exists. If the language was not recognized, set test in .green-slice.yml.\n"
 	default:
-		return "下一步：查看 .green-slice/receipt.json 里的 notes。\n"
+		return "Next: read the notes in .green-slice/receipt.json.\n"
 	}
 }

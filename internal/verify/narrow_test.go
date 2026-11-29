@@ -35,7 +35,7 @@ func TestNarrowLeavesPytestWithArgs(t *testing.T) {
 	if got != "pytest -q" {
 		t.Fatalf("got %q", got)
 	}
-	if !strings.Contains(note, "无法可靠缩窄") {
+	if !strings.Contains(note, "Could not reliably narrow") {
 		t.Fatalf("note %s", note)
 	}
 }
@@ -45,7 +45,7 @@ func TestNarrowJestWithoutLocalBinary(t *testing.T) {
 	if got != "npm test" {
 		t.Fatalf("got %q note %s", got, note)
 	}
-	if strings.Contains(got, "npx") || !strings.Contains(note, "没有联网安装") {
+	if strings.Contains(got, "npx") || !strings.Contains(note, "did not install") {
 		t.Fatalf("note %s", note)
 	}
 }
@@ -78,7 +78,7 @@ func TestNarrowVitestIgnoresNonExecutable(t *testing.T) {
 	if got != "npm test" || strings.Contains(got, "node_modules") {
 		t.Fatalf("got %q note %s", got, note)
 	}
-	if !strings.Contains(note, "没有联网安装") {
+	if !strings.Contains(note, "did not install") {
 		t.Fatalf("note %s", note)
 	}
 }
@@ -88,7 +88,7 @@ func TestNarrowKeepsHandwrittenCommand(t *testing.T) {
 	if got != "node -e process.exit(0)" {
 		t.Fatalf("got %q", got)
 	}
-	if !strings.Contains(note, "手写") {
+	if !strings.Contains(note, "Handwritten") {
 		t.Fatalf("note %s", note)
 	}
 }

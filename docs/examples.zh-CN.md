@@ -26,7 +26,7 @@
 ./green-slice --cwd testdata/node-fail verify --slice "跑失败的 Node 示例"
 ```
 
-`detect` 同样写出 `test: npm test`。`verify` 运行 `npm test`，结果 `fail`，退出码 1。标准错误会要求只修这一小步，然后重新运行 `verify`。需要本机有 `node` 和 `npm`。
+`detect` 同样写出 `test: npm test`。`verify` 运行 `npm test`，结果 `fail`，退出码 1。标准错误是 `Next: fix only this step, then run green-slice verify --slice "跑失败的 Node 示例" again`。需要本机有 `node` 和 `npm`。
 
 ## testdata/python-pass
 

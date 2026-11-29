@@ -2,7 +2,7 @@ English | [简体中文](troubleshooting.zh-CN.md)
 
 # Troubleshooting and FAQ
 
-Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). `green-slice --help` and `hook pre-commit` messages are English. Other CLI output quoted below is still Chinese (the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20)); each one has an English explanation. Week journals quote the Chinese wording from the day they were run. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
+Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). `green-slice --help`, `hook pre-commit`, and `verify`'s own messages are English. Notes that `detect` copies into a receipt are still Chinese, and so is other CLI output (`detect`, `init`, `receipt`, MCP). That is the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20). Week journals quote the wording from the day they were run. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
 
 ## Detection picked a command I did not expect
 
@@ -31,9 +31,9 @@ How to read this from the receipt:
 
 `verify --files <path>` tries to run only the relevant tests instead of the whole suite. It is deliberately conservative:
 
-- **pytest** (including `.venv/bin/pytest` / `venv/bin/pytest`): the file paths are appended to the command. Note: `已把 --files 附加到 pytest。` ("appended --files to pytest").
-- **jest / vitest**: when a local `node_modules/.bin/jest` or `node_modules/.bin/vitest` is executable, green-slice narrows to it. Note: `已按 --files 缩窄为本地 vitest，未使用 npx。` ("narrowed to local vitest per --files, did not use npx"). The receipt records the **absolute** path to that binary; journals write it in relative form for readability.
-- **Anything else falls back safely.** A custom Node test script (`node scripts/test.mjs`) cannot be reliably narrowed to one file, so green-slice keeps the default command and notes `无法可靠缩窄到单文件，已退回默认测试命令。` ("cannot reliably narrow to a single file; fell back to the default test command"). This is documented behavior, not a bug — see [#24](https://github.com/jinchezuo/green-slice/issues/24) for the improvement candidate.
+- **pytest** (including `.venv/bin/pytest` / `venv/bin/pytest`): the file paths are appended to the command. Note: `Appended --files to pytest.`
+- **jest / vitest**: when a local `node_modules/.bin/jest` or `node_modules/.bin/vitest` is executable, green-slice narrows to it. Note: `Narrowed to the local vitest binary from --files. Did not use npx.` The receipt records the **absolute** path to that binary; journals write it in relative form for readability.
+- **Anything else falls back safely.** A custom Node test script (`node scripts/test.mjs`) cannot be reliably narrowed to one file, so green-slice keeps the default command and notes `Could not reliably narrow to one file. Fell back to the default test command.` This is documented behavior, not a bug — see [#24](https://github.com/jinchezuo/green-slice/issues/24) for the improvement candidate.
 
 When narrowing is not possible, the full command still runs, so acceptance stays honest; you just do not get the speed-up.
 

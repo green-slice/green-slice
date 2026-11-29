@@ -26,7 +26,7 @@ The `test` script in `package.json` is `node -e "process.exit(1)"`.
 ./green-slice --cwd testdata/node-fail verify --slice "Run the failing Node example"
 ```
 
-`detect` likewise writes `test: npm test`. `verify` runs `npm test`, result `fail`, exit code 1. Stderr (currently in Chinese) demands fixing only this small step, then running `verify` again. Requires `node` and `npm` on the machine.
+`detect` likewise writes `test: npm test`. `verify` runs `npm test`, result `fail`, exit code 1. Stderr is `Next: fix only this step, then run green-slice verify --slice "Run the failing Node example" again`. Requires `node` and `npm` on the machine.
 
 ## testdata/python-pass
 

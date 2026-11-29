@@ -69,7 +69,7 @@ go build -o green-slice ./cmd/green-slice
 
 把生成的 `green-slice` 放到 `PATH` 里，后面的命令就可以直接写 `green-slice`。这一版用源码编译，不附带预编译二进制。
 
-平台支持：macOS 与 Linux。Windows 暂不支持（进程组超时依赖 Unix 系统调用）。`green-slice --help` 和 `hook pre-commit` 的文案已是英文。其余 CLI 输出仍是中文，[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完。
+平台支持：macOS 与 Linux。Windows 暂不支持（进程组超时依赖 Unix 系统调用）。`green-slice --help`、`hook pre-commit` 和 `verify` 自己的文案已是英文。`detect` 抄进回执的备注，以及其他 CLI 输出，仍是中文，[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完。
 
 三个可以直接跑的示例在 [docs/examples.zh-CN.md](docs/examples.zh-CN.md)。常见问题——命令探测、环境性测试失败时怎么读 `fail` 回执、`--files` 缩窄的边界、`.venv` 脏路径噪音、hook 拒绝——收在 [docs/troubleshooting.zh-CN.md](docs/troubleshooting.zh-CN.md)。
 
