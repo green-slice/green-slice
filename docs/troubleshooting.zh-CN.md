@@ -2,7 +2,7 @@
 
 # 排错与常见问题
 
-这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。`green-slice --help`、`hook pre-commit` 和 `verify` 自己的文案已是英文。`detect` 抄进回执的备注仍是中文，`detect`、`init`、`receipt` 和 MCP 的输出也仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。week 留档引用的是当天跑出来的原文。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
+这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。`green-slice --help`、`hook pre-commit`、`verify` 和 `detect` 的文案已是英文。`init`、`receipt` 和 MCP 的输出仍是中文（[#20](https://github.com/jinchezuo/green-slice/issues/20) 还没做完）。week 留档引用的是当天跑出来的原文。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
 
 ## 探测出来的命令不是我想要的
 

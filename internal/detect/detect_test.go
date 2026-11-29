@@ -97,7 +97,7 @@ func TestPythonUvWithoutVenvExplains(t *testing.T) {
 		t.Fatalf("default %q", res.DefaultTest)
 	}
 	joined := strings.Join(res.Notes, "\n")
-	if !strings.Contains(joined, "没有执行安装") {
+	if !strings.Contains(joined, "Did not install") {
 		t.Fatalf("notes %v", res.Notes)
 	}
 }
@@ -217,7 +217,7 @@ func TestUnknownPackageManagerDoesNotInventNpm(t *testing.T) {
 		t.Fatalf("lang %s pm %s", res.Language, res.PackageManager)
 	}
 	report := detectReport(file, res)
-	if !strings.Contains(report, "未臆造") {
+	if !strings.Contains(report, "Did not invent") {
 		t.Fatalf("report:\n%s", report)
 	}
 }
@@ -234,7 +234,7 @@ func apply(t *testing.T, dir string, force bool) (config.File, Result) {
 func assertReport(t *testing.T, file config.File, res Result) string {
 	t.Helper()
 	report := detectReport(file, res)
-	if !strings.Contains(report, "默认会跑什么") || !strings.Contains(report, "还发现了什么") {
+	if !strings.Contains(report, "What will run by default") || !strings.Contains(report, "What else was found") {
 		t.Fatalf("report missing headings:\n%s", report)
 	}
 	return report

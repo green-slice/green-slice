@@ -38,14 +38,14 @@ func scanNode(root string) nodeScan {
 		PeerDependencies map[string]string `json:"peerDependencies"`
 	}
 	if err := json.Unmarshal(data, &pkg); err != nil {
-		out.notes = append(out.notes, "package.json 无法解析，已跳过其中的脚本。")
+		out.notes = append(out.notes, "Could not parse package.json. Skipped its scripts.")
 		return out
 	}
 
 	pm, extras := nodePackageManager(root)
 	out.packageManager = pm
 	for _, name := range extras {
-		out.notes = append(out.notes, "同时还发现 lockfile 对应的包管理器 "+name+"，默认使用 "+pm+"。")
+		out.notes = append(out.notes, "Also found a lockfile for package manager "+name+". Using "+pm+" by default.")
 	}
 
 	out.jest = runnerDeclared(root, []map[string]string{pkg.Dependencies, pkg.DevDependencies, pkg.PeerDependencies}, "jest", []string{
@@ -72,7 +72,7 @@ func scanNode(root string) nodeScan {
 		}
 	}
 	if (out.scriptsExist || out.lintScriptsExist) && pm == "unknown" {
-		out.notes = append(out.notes, "发现 package.json 的脚本，但没有 lockfile，未臆造包管理器命令。")
+		out.notes = append(out.notes, "Found package.json scripts, but no lockfile. Did not invent a package-manager command.")
 	}
 	return out
 }

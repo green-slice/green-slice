@@ -63,14 +63,14 @@ func scanPython(root string) pythonScan {
 		out.tests = append(out.tests, ownTests...)
 		out.lints = append(out.lints, ownLints...)
 		for _, name := range skipped {
-			out.notes = append(out.notes, "发现 pyproject 脚本 "+name+"，它要安装后才能跑，未执行安装，也没有把它写成命令。")
+			out.notes = append(out.notes, "Found pyproject script "+name+". It needs an install before it can run. Did not install anything, and did not write it as a command.")
 		}
 	}
 	if pytestSeen {
 		if bin, ok := localPytest(root); ok {
 			out.tests = append(out.tests, bin)
 		} else if out.packageManager == "uv" || out.packageManager == "poetry" || out.packageManager == "pip" {
-			out.notes = append(out.notes, "默认测试命令是 pytest，但没有可执行的 .venv/bin/pytest 或 venv/bin/pytest。没有执行安装，也没有改成会安装依赖的 uv run 或 poetry run。")
+			out.notes = append(out.notes, "Default test command is pytest, but there is no runnable .venv/bin/pytest or venv/bin/pytest. Did not install anything, and did not switch to uv run or poetry run, which could install dependencies.")
 		}
 		out.tests = append(out.tests, "pytest")
 	}
@@ -105,7 +105,7 @@ func pythonPackageManager(root string) (string, []string) {
 		if _, err := os.Stat(filepath.Join(root, item.file)); err != nil {
 			continue
 		}
-		notes = append(notes, "发现 "+item.file+"，只记录环境，不执行安装。")
+		notes = append(notes, "Found "+item.file+". Recorded the environment only. Did not install anything.")
 		if seen[item.pm] {
 			continue
 		}
@@ -116,7 +116,7 @@ func pythonPackageManager(root string) (string, []string) {
 		return "unknown", notes
 	}
 	if len(found) > 1 {
-		notes = append(notes, "同时还发现多个 Python 环境锁，默认记录 "+found[0]+"。")
+		notes = append(notes, "Also found multiple Python environment locks. Recording "+found[0]+" by default.")
 	}
 	return found[0], notes
 }

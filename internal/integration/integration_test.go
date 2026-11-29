@@ -42,7 +42,7 @@ func TestNodePass(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("detect %d\n%s\n%s", code, stdout, stderr)
 	}
-	if !strings.Contains(stdout, "默认会跑什么") || !strings.Contains(stdout, "npm test") {
+	if !strings.Contains(stdout, "What will run by default") || !strings.Contains(stdout, "npm test") {
 		t.Fatalf("detect output:\n%s", stdout)
 	}
 	stdout, stderr, code = run(t, dir, "--json", "verify", "--slice", "示例通过")

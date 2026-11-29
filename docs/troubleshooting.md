@@ -2,7 +2,7 @@ English | [简体中文](troubleshooting.zh-CN.md)
 
 # Troubleshooting and FAQ
 
-Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). `green-slice --help`, `hook pre-commit`, and `verify`'s own messages are English. Notes that `detect` copies into a receipt are still Chinese, and so is other CLI output (`detect`, `init`, `receipt`, MCP). That is the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20). Week journals quote the wording from the day they were run. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
+Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). `green-slice --help`, `hook pre-commit`, `verify`, and `detect` messages are English. Other CLI output (`init`, `receipt`, MCP) is still Chinese. That is the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20). Week journals quote the wording from the day they were run. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
 
 ## Detection picked a command I did not expect
 

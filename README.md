@@ -69,7 +69,7 @@ go build -o green-slice ./cmd/green-slice
 
 Put the resulting `green-slice` on your `PATH` so later commands can call it directly. This version is built from source; no prebuilt binaries are shipped.
 
-Platform support: macOS and Linux. Windows is not supported yet (process-group timeouts rely on Unix syscalls). `green-slice --help`, `hook pre-commit`, and `verify`'s own messages are English. Notes that `detect` copies into a receipt, and other CLI output, are still Chinese; the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20) is still open.
+Platform support: macOS and Linux. Windows is not supported yet (process-group timeouts rely on Unix syscalls). `green-slice --help`, `hook pre-commit`, `verify`, and `detect` messages are English. Other CLI output (`init`, `receipt`, MCP) is still Chinese; the rest of [#20](https://github.com/jinchezuo/green-slice/issues/20) is still open.
 
 Three runnable examples live in [docs/examples.md](docs/examples.md). Common questions — command detection, reading a `fail` receipt on environmental test failures, `--files` narrowing limits, `.venv` dirty-path noise, and hook rejections — are collected in [docs/troubleshooting.md](docs/troubleshooting.md).
 

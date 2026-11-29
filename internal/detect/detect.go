@@ -82,10 +82,10 @@ func Scan(root string) Result {
 	res.Notes = append(res.Notes, node.notes...)
 	res.Notes = append(res.Notes, py.notes...)
 	if scriptBlocksMake && len(mk.tests) > 0 && len(tests) == 0 {
-		res.Notes = append(res.Notes, "发现 Makefile 的测试目标，但语言自己的脚本已经存在，未把 Makefile 当作默认命令。")
+		res.Notes = append(res.Notes, "Found Makefile test targets, but the language's own scripts already exist. Did not use Makefile as the default command.")
 	}
 	if res.Language == "unknown" && res.DefaultTest == "" && !node.present && !py.present {
-		res.Notes = append(res.Notes, "未能识别 Node 或 Python 项目。")
+		res.Notes = append(res.Notes, "Could not recognize a Node or Python project.")
 	}
 	return res
 }
@@ -157,23 +157,23 @@ func FormatReport(file config.File, res Result) string {
 	test, testSet := file.TestValue()
 	lint, lintSet := file.LintValue()
 	var b strings.Builder
-	b.WriteString("默认会跑什么\n")
+	b.WriteString("What will run by default\n")
 	if testSet && test != "" {
 		fmt.Fprintf(&b, "  test: %s\n", test)
 	} else {
-		b.WriteString("  test: （无）\n")
+		b.WriteString("  test: (none)\n")
 	}
 	if lintSet && lint != "" {
 		fmt.Fprintf(&b, "  lint: %s\n", lint)
 	} else {
-		b.WriteString("  lint: （无）\n")
+		b.WriteString("  lint: (none)\n")
 	}
-	b.WriteString("  （verify 第一周只运行 test）\n")
-	b.WriteString("还发现了什么\n")
+	b.WriteString("  (verify runs test only)\n")
+	b.WriteString("What else was found\n")
 	extrasTest := others(res.TestCandidates, test)
 	extrasLint := others(res.LintCandidates, lint)
 	if len(extrasTest) == 0 && len(extrasLint) == 0 {
-		b.WriteString("  没有其他候选命令\n")
+		b.WriteString("  no other candidate commands\n")
 	} else {
 		if len(extrasTest) > 0 {
 			b.WriteString("  test:\n")
@@ -191,7 +191,7 @@ func FormatReport(file config.File, res Result) string {
 	fmt.Fprintf(&b, "  language: %s\n", res.Language)
 	fmt.Fprintf(&b, "  package_manager: %s\n", emptyAs(res.PackageManager, "unknown"))
 	if len(res.Notes) > 0 {
-		b.WriteString("说明\n")
+		b.WriteString("Notes\n")
 		for _, n := range res.Notes {
 			fmt.Fprintf(&b, "  - %s\n", n)
 		}
