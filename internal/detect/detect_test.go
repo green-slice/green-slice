@@ -156,6 +156,31 @@ func TestHandwrittenTestWins(t *testing.T) {
 	}
 }
 
+func TestHandwrittenNarrowSurvivesForce(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "package.json", `{"scripts":{"test":"node -e \"process.exit(0)\""}}`)
+	writeFile(t, dir, "package-lock.json", `{"name":"t","lockfileVersion":3}`)
+	hand := "pnpm test"
+	tmpl := "node scripts/test.mjs {files}"
+	timeout := 30
+	install := false
+	build := false
+	if err := config.Save(dir, config.File{
+		Test:           &hand,
+		Narrow:         &tmpl,
+		TimeoutSeconds: &timeout,
+		AllowInstall:   &install,
+		AllowFullBuild: &build,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	forced, _ := apply(t, dir, true)
+	narrow, ok := forced.NarrowValue()
+	if !ok || narrow != tmpl {
+		t.Fatalf("force dropped narrow: ok=%v value=%q", ok, narrow)
+	}
+}
+
 func TestMakefileOnlyWhenLanguageScriptsMissing(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, "Makefile", "test:\n\tpython3 -c 'raise SystemExit(0)'\nlint:\n\tpython3 -c 'raise SystemExit(0)'\n")

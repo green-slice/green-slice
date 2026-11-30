@@ -157,11 +157,13 @@ hook 和 MCP 依赖这套退出码，第一版不要改名或改含义。
 
 ### 配置文件
 
-探测结果写在仓库根目录的 `.green-slice.yml`。手写的 `test` 和 `lint` 永远优先。`detect` 默认不覆盖这两项；`--force` 才按探测结果重建 `test`、`lint` 和 `detected`。`timeout_seconds`、`allow_install`、`allow_full_build` 是使用策略，重复探测时保留。
+探测结果写在仓库根目录的 `.green-slice.yml`。手写的 `test` 和 `lint` 永远优先。`detect` 默认不覆盖这两项；`--force` 才按探测结果重建 `test`、`lint` 和 `detected`。手写的 `narrow` 不会由 `detect` 生成，即使 `--force` 也会保留。`timeout_seconds`、`allow_install`、`allow_full_build` 是使用策略，重复探测时保留。
 
 ```yaml
 test: npm test
 lint: npm run lint
+# 可选。只在 verify --files 时用。{files} 会换成加了引号的文件列表。
+# narrow: "node scripts/test.mjs {files}"
 timeout_seconds: 60
 allow_install: false
 allow_full_build: false
@@ -172,7 +174,7 @@ detected:
   lint_candidates: []
 ```
 
-`verify` 只运行 `test`。`lint` 写在配置里，避免以后加检查命令时改格式，这一版不执行它。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
+`verify` 只运行 `test`（有 `--files` 且 `narrow` 含 `{files}` 时改用该模板）。`lint` 写在配置里，避免以后加检查命令时改格式，这一版不执行它。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
 
 回执写到 `.green-slice/receipt.json`。命令输出截断后写到 `.green-slice/logs/`，不放进回执。这两个路径都应留在本地，根目录 `.gitignore` 已忽略 `.green-slice/`。
 
@@ -246,7 +248,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 
 - 通过 `package-lock.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` / `bun.lockb` 判断包管理器；都没有则记录为未知，不臆造。
 - 读取 `package.json` 的 `scripts`。测试命令优先级：`test`、`test:unit`、`test:ci`。检查命令优先级：`lint`、`typecheck`、`types`。
-- 若仓库声明了 jest 或 vitest，并且 `node_modules/.bin/` 里已经有对应的可执行文件，`verify --files` 可以改用这条本地命令。没有可执行文件时不缩窄，也不用 `npx` 去联网安装。手写的 `test` 与探测默认不同时，`--files` 不替换它。命令恰好是 `pytest`，或路径最后一段是 `pytest`（例如 `.venv/bin/pytest`）时，只把文件路径追加到后面。不确定时退回默认 `test`。
+- 若仓库声明了 jest 或 vitest，并且 `node_modules/.bin/` 里已经有对应的可执行文件，`verify --files` 可以改用这条本地命令。没有可执行文件时不缩窄，也不用 `npx` 去联网安装。手写的 `narrow` 模板（含 `{files}`）优先于这些规则（也包括手写的 `test`）。手写的 `test` 与探测默认不同、又没有可用的 `narrow` 时，`--files` 不替换它。命令恰好是 `pytest`，或路径最后一段是 `pytest`（例如 `.venv/bin/pytest`）时，只把文件路径追加到后面。不确定时退回默认 `test`。
 - 不用全局安装的、仓库未声明的测试运行器。
 - 验收命令按空白和引号拆开后直接执行，不经过 shell。不支持 `&&`、管道、环境变量前缀和 glob。需要这种写法时，把它们放进仓库自己的脚本，再让 `test` 指向那个脚本。
 

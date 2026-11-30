@@ -31,9 +31,10 @@
 
 `verify --files <路径>` 会尽量只跑相关测试，而不是整套。它刻意保守：
 
+- **配置里的 `narrow` 模板**（优先级最高）：在 `.green-slice.yml` 写 `narrow:`，并用 `{files}` 占位，例如 `narrow: node scripts/test.mjs {files}`。有 `--files` 时，`{files}` 换成空格分隔、已加引号的文件列表。备注：`Narrowed with the configured narrow template.` `detect` 不会自动生成这个键；`--force` 会保留手写的 `narrow`。没有 `{files}` 时忽略模板，继续用下面的规则。
 - **pytest**（含 `.venv/bin/pytest` / `venv/bin/pytest`）：把文件路径追加到命令后面。备注：`Appended --files to pytest.`
 - **jest / vitest**：本机 `node_modules/.bin/jest` 或 `node_modules/.bin/vitest` 可执行时，缩窄到它。备注：`Narrowed to the local vitest binary from --files. Did not use npx.` 回执里记的是这个二进制的**绝对路径**；台账为了好读写成相对形式。
-- **其余一律安全退回。** 自定义 Node 测试脚本（`node scripts/test.mjs`）没法可靠缩到单文件，于是保留默认命令，并备注 `Could not reliably narrow to one file. Fell back to the default test command.` 这是写明的行为，不是 bug——改进候选见 [#24](https://github.com/jinchezuo/green-slice/issues/24)。
+- **其余一律安全退回。** 没有 `narrow` 模板时，自定义 Node 测试脚本（`node scripts/test.mjs`）没法可靠缩到单文件，于是保留默认命令，并备注 `Could not reliably narrow to one file. Fell back to the default test command.`
 
 不能缩窄时，全量命令照样跑，验收仍然诚实，只是没有提速。
 
@@ -67,4 +68,4 @@
 ## 接下来看哪里
 
 - 真实的 `pass`/`fail` 回执和 hook 拒绝：[docs/week-3.md](week-3.md) 与 [docs/week-5.md](week-5.md)（中文台账）。
-- 日用中收集的改进候选：[#24](https://github.com/jinchezuo/green-slice/issues/24)（Node 自定义脚本缩窄）和 [#27](https://github.com/jinchezuo/green-slice/issues/27)（`.venv` 脏路径噪音）。
+- 日用中收集的改进候选：[#27](https://github.com/jinchezuo/green-slice/issues/27)（`.venv` 脏路径噪音）。

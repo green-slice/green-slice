@@ -157,11 +157,13 @@ The hook and MCP depend on these exit codes; the first version must not rename t
 
 ### Configuration
 
-Detection results are written to `.green-slice.yml` at the repository root. Hand-written `test` and `lint` always win. `detect` does not overwrite these two by default; only `--force` rebuilds `test`, `lint`, and `detected` from detection. `timeout_seconds`, `allow_install`, and `allow_full_build` are usage policies and survive re-detection.
+Detection results are written to `.green-slice.yml` at the repository root. Hand-written `test` and `lint` always win. `detect` does not overwrite these two by default; only `--force` rebuilds `test`, `lint`, and `detected` from detection. Hand-written `narrow` is never invented by `detect` and is kept even with `--force`. `timeout_seconds`, `allow_install`, and `allow_full_build` are usage policies and survive re-detection.
 
 ```yaml
 test: npm test
 lint: npm run lint
+# Optional. Used only with verify --files. {files} becomes the quoted file list.
+# narrow: "node scripts/test.mjs {files}"
 timeout_seconds: 60
 allow_install: false
 allow_full_build: false
@@ -172,7 +174,7 @@ detected:
   lint_candidates: []
 ```
 
-`verify` only runs `test`. `lint` is stored in the config so adding check commands later won't change the format; this version does not execute it. The test command actually executed is `test`; only when it is absent does the detected default candidate apply. Makefile `test` / `check` / `lint` targets become the default only when the language's own scripts are missing.
+`verify` only runs `test` (or the `narrow` template when `--files` is set and `narrow` contains `{files}`). `lint` is stored in the config so adding check commands later won't change the format; this version does not execute it. The test command actually executed is `test`; only when it is absent does the detected default candidate apply. Makefile `test` / `check` / `lint` targets become the default only when the language's own scripts are missing.
 
 The receipt is written to `.green-slice/receipt.json`. Truncated command output goes to `.green-slice/logs/`, not into the receipt. Both paths stay local; the root `.gitignore` already ignores `.green-slice/`.
 
@@ -246,7 +248,7 @@ Detection must be predictable, its results written to `.green-slice.yml`, and hu
 
 - Determine the package manager from `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` / `bun.lockb`; if none exists, record unknown — do not invent one.
 - Read `scripts` from `package.json`. Test command priority: `test`, `test:unit`, `test:ci`. Check command priority: `lint`, `typecheck`, `types`.
-- If the repository declares jest or vitest and the matching executable already exists in `node_modules/.bin/`, `verify --files` may switch to that local command. Without the executable, no narrowing happens, and `npx` is never used to install from the network. When the hand-written `test` differs from the detected default, `--files` does not replace it. When the command is exactly `pytest`, or its last path segment is `pytest` (e.g. `.venv/bin/pytest`), file paths are simply appended. When unsure, fall back to the default `test`.
+- If the repository declares jest or vitest and the matching executable already exists in `node_modules/.bin/`, `verify --files` may switch to that local command. Without the executable, no narrowing happens, and `npx` is never used to install from the network. A hand-written `narrow` template with `{files}` wins over these rules (including a hand-written `test`). When the hand-written `test` differs from the detected default and there is no usable `narrow`, `--files` does not replace it. When the command is exactly `pytest`, or its last path segment is `pytest` (e.g. `.venv/bin/pytest`), file paths are simply appended. When unsure, fall back to the default `test`.
 - Never use globally installed test runners the repository does not declare.
 - Verification commands are split on whitespace and quotes and executed directly, without a shell. `&&`, pipes, environment-variable prefixes, and globs are not supported. When you need those, put them in the repository's own script and point `test` at that script.
 

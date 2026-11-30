@@ -31,9 +31,10 @@ How to read this from the receipt:
 
 `verify --files <path>` tries to run only the relevant tests instead of the whole suite. It is deliberately conservative:
 
+- **Configured `narrow` template** (highest priority): set `narrow:` in `.green-slice.yml` with a `{files}` placeholder, for example `narrow: node scripts/test.mjs {files}`. When `--files` is set, `{files}` becomes the space-separated, quoted file list. Note: `Narrowed with the configured narrow template.` `detect` never invents this key; `--force` keeps a handwritten `narrow`. Without `{files}`, the template is ignored and the rules below still apply.
 - **pytest** (including `.venv/bin/pytest` / `venv/bin/pytest`): the file paths are appended to the command. Note: `Appended --files to pytest.`
 - **jest / vitest**: when a local `node_modules/.bin/jest` or `node_modules/.bin/vitest` is executable, green-slice narrows to it. Note: `Narrowed to the local vitest binary from --files. Did not use npx.` The receipt records the **absolute** path to that binary; journals write it in relative form for readability.
-- **Anything else falls back safely.** A custom Node test script (`node scripts/test.mjs`) cannot be reliably narrowed to one file, so green-slice keeps the default command and notes `Could not reliably narrow to one file. Fell back to the default test command.` This is documented behavior, not a bug — see [#24](https://github.com/jinchezuo/green-slice/issues/24) for the improvement candidate.
+- **Anything else falls back safely.** Without a `narrow` template, a custom Node test script (`node scripts/test.mjs`) cannot be reliably narrowed to one file, so green-slice keeps the default command and notes `Could not reliably narrow to one file. Fell back to the default test command.`
 
 When narrowing is not possible, the full command still runs, so acceptance stays honest; you just do not get the speed-up.
 
@@ -67,4 +68,4 @@ A fresh `pass` (or fresh `unverified`) receipt with a matching workspace prints 
 ## Where to go next
 
 - Real `pass`/`fail` receipts and hook rejections: [docs/week-3.md](week-3.md) and [docs/week-5.md](week-5.md) (Chinese journals).
-- Improvement candidates collected during daily use: [#24](https://github.com/jinchezuo/green-slice/issues/24) (Node custom-script narrowing) and [#27](https://github.com/jinchezuo/green-slice/issues/27) (`.venv` dirty-path noise).
+- Improvement candidate collected during daily use: [#27](https://github.com/jinchezuo/green-slice/issues/27) (`.venv` dirty-path noise).

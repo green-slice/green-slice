@@ -94,7 +94,13 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 			notes = append(notes, "No usable test command found in package.json, pyproject.toml, or a Makefile.")
 		}
 	default:
-		runCmd, narrowNote := narrow(root, command, commandSet, scan, opts.Files)
+		narrowTmpl := ""
+		if existed {
+			if value, ok := file.NarrowValue(); ok {
+				narrowTmpl = value
+			}
+		}
+		runCmd, narrowNote := narrow(root, command, commandSet, scan, opts.Files, narrowTmpl)
 		if narrowNote != "" {
 			notes = append(notes, narrowNote)
 		}
@@ -177,7 +183,7 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 	return stdout, stderr, code
 }
 
-func narrow(root, command string, fromConfig bool, scan detect.Result, files []string) (string, string) {
+func narrow(root, command string, fromConfig bool, scan detect.Result, files []string, template string) (string, string) {
 	if len(files) == 0 {
 		return command, ""
 	}
@@ -185,21 +191,30 @@ func narrow(root, command string, fromConfig bool, scan detect.Result, files []s
 	if quoted == "" {
 		return command, ""
 	}
+	template = strings.TrimSpace(template)
+	prefix := ""
+	if template != "" {
+		if strings.Contains(template, "{files}") {
+			return strings.ReplaceAll(template, "{files}", quoted), "Narrowed with the configured narrow template."
+		}
+		// Misconfigured template: ignore it and keep the other narrowing rules.
+		prefix = "Configured narrow has no {files} placeholder. Ignored it. "
+	}
 	if pytestCommand(command) {
-		return command + " " + quoted, "Appended --files to pytest."
+		return command + " " + quoted, prefix + "Appended --files to pytest."
 	}
 	// A configured test that is not the detected default is handwritten, including
 	// when detection found no default at all. Never replace that command.
 	if fromConfig && (scan.DefaultTest == "" || command != scan.DefaultTest) {
-		return command, "Handwritten test takes priority. Did not narrow with --files."
+		return command, prefix + "Handwritten test takes priority. Did not narrow with --files."
 	}
 	if scan.Vitest || scan.Jest {
 		if bin, note, ok := localNodeRunner(root, scan); ok {
-			return bin + " " + quoted, note
+			return bin + " " + quoted, prefix + note
 		}
-		return command, "The repo declares jest or vitest, but node_modules/.bin has no matching binary. Did not narrow, and did not install anything."
+		return command, prefix + "The repo declares jest or vitest, but node_modules/.bin has no matching binary. Did not narrow, and did not install anything."
 	}
-	return command, "Could not reliably narrow to one file. Fell back to the default test command."
+	return command, prefix + "Could not reliably narrow to one file. Fell back to the default test command."
 }
 
 func pytestCommand(command string) bool {

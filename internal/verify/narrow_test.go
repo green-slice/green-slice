@@ -13,25 +13,25 @@ import (
 )
 
 func TestNarrowPytestExactCommand(t *testing.T) {
-	got, note := narrow(t.TempDir(), "pytest", true, detect.Result{DefaultTest: "pytest"}, []string{"tests/test_ok.py"})
+	got, note := narrow(t.TempDir(), "pytest", true, detect.Result{DefaultTest: "pytest"}, []string{"tests/test_ok.py"}, "")
 	if got != "pytest tests/test_ok.py" {
 		t.Fatalf("got %q note %s", got, note)
 	}
 }
 
 func TestNarrowLocalVenvPytest(t *testing.T) {
-	got, note := narrow(t.TempDir(), ".venv/bin/pytest", true, detect.Result{DefaultTest: ".venv/bin/pytest"}, []string{"tests/test_a.py"})
+	got, note := narrow(t.TempDir(), ".venv/bin/pytest", true, detect.Result{DefaultTest: ".venv/bin/pytest"}, []string{"tests/test_a.py"}, "")
 	if got != ".venv/bin/pytest tests/test_a.py" {
 		t.Fatalf("got %q note %s", got, note)
 	}
-	got, note = narrow(t.TempDir(), "venv/bin/pytest", false, detect.Result{DefaultTest: "venv/bin/pytest"}, []string{"tests/test_a.py"})
+	got, note = narrow(t.TempDir(), "venv/bin/pytest", false, detect.Result{DefaultTest: "venv/bin/pytest"}, []string{"tests/test_a.py"}, "")
 	if got != "venv/bin/pytest tests/test_a.py" {
 		t.Fatalf("got %q note %s", got, note)
 	}
 }
 
 func TestNarrowLeavesPytestWithArgs(t *testing.T) {
-	got, note := narrow(t.TempDir(), "pytest -q", false, detect.Result{DefaultTest: "pytest -q"}, []string{"tests/test_ok.py"})
+	got, note := narrow(t.TempDir(), "pytest -q", false, detect.Result{DefaultTest: "pytest -q"}, []string{"tests/test_ok.py"}, "")
 	if got != "pytest -q" {
 		t.Fatalf("got %q", got)
 	}
@@ -41,7 +41,7 @@ func TestNarrowLeavesPytestWithArgs(t *testing.T) {
 }
 
 func TestNarrowJestWithoutLocalBinary(t *testing.T) {
-	got, note := narrow(t.TempDir(), "npm test", false, detect.Result{DefaultTest: "npm test", Jest: true}, []string{"src/a.test.js"})
+	got, note := narrow(t.TempDir(), "npm test", false, detect.Result{DefaultTest: "npm test", Jest: true}, []string{"src/a.test.js"}, "")
 	if got != "npm test" {
 		t.Fatalf("got %q note %s", got, note)
 	}
@@ -59,7 +59,7 @@ func TestNarrowJestUsesLocalBinary(t *testing.T) {
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	got, note := narrow(dir, "npm test", false, detect.Result{DefaultTest: "npm test", Jest: true}, []string{"src/a.test.js"})
+	got, note := narrow(dir, "npm test", false, detect.Result{DefaultTest: "npm test", Jest: true}, []string{"src/a.test.js"}, "")
 	if !strings.Contains(got, "node_modules/.bin/jest src/a.test.js") || strings.Contains(got, "npx") {
 		t.Fatalf("got %q note %s", got, note)
 	}
@@ -74,7 +74,7 @@ func TestNarrowVitestIgnoresNonExecutable(t *testing.T) {
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, note := narrow(dir, "npm test", false, detect.Result{DefaultTest: "npm test", Vitest: true}, []string{"src/a.test.js"})
+	got, note := narrow(dir, "npm test", false, detect.Result{DefaultTest: "npm test", Vitest: true}, []string{"src/a.test.js"}, "")
 	if got != "npm test" || strings.Contains(got, "node_modules") {
 		t.Fatalf("got %q note %s", got, note)
 	}
@@ -84,11 +84,45 @@ func TestNarrowVitestIgnoresNonExecutable(t *testing.T) {
 }
 
 func TestNarrowKeepsHandwrittenCommand(t *testing.T) {
-	got, note := narrow(t.TempDir(), "node -e process.exit(0)", true, detect.Result{DefaultTest: "npm test", Jest: true}, []string{"src/a.test.js"})
+	got, note := narrow(t.TempDir(), "node -e process.exit(0)", true, detect.Result{DefaultTest: "npm test", Jest: true}, []string{"src/a.test.js"}, "")
 	if got != "node -e process.exit(0)" {
 		t.Fatalf("got %q", got)
 	}
 	if !strings.Contains(note, "Handwritten") {
+		t.Fatalf("note %s", note)
+	}
+}
+
+func TestNarrowUsesConfiguredTemplate(t *testing.T) {
+	got, note := narrow(t.TempDir(), "pnpm test", false, detect.Result{DefaultTest: "pnpm test"}, []string{"test/text.test.mjs"}, "node scripts/test.mjs {files}")
+	if got != "node scripts/test.mjs test/text.test.mjs" {
+		t.Fatalf("got %q note %s", got, note)
+	}
+	if !strings.Contains(note, "configured narrow template") {
+		t.Fatalf("note %s", note)
+	}
+}
+
+func TestNarrowTemplateBeatsHandwritten(t *testing.T) {
+	got, note := narrow(t.TempDir(), "node -e process.exit(0)", true, detect.Result{DefaultTest: "npm test"}, []string{"a.test.js"}, "node scripts/test.mjs {files}")
+	if got != "node scripts/test.mjs a.test.js" {
+		t.Fatalf("got %q note %s", got, note)
+	}
+}
+
+func TestNarrowTemplateQuotesSpaces(t *testing.T) {
+	got, note := narrow(t.TempDir(), "pnpm test", false, detect.Result{DefaultTest: "pnpm test"}, []string{"test/my file.test.mjs"}, "node scripts/test.mjs {files}")
+	if got != `node scripts/test.mjs "test/my file.test.mjs"` {
+		t.Fatalf("got %q note %s", got, note)
+	}
+}
+
+func TestNarrowTemplateWithoutPlaceholderIgnored(t *testing.T) {
+	got, note := narrow(t.TempDir(), "pnpm test", false, detect.Result{DefaultTest: "pnpm test"}, []string{"test/a.test.mjs"}, "node scripts/test.mjs")
+	if got != "pnpm test" {
+		t.Fatalf("got %q note %s", got, note)
+	}
+	if !strings.Contains(note, "{files}") || !strings.Contains(note, "Could not reliably narrow") {
 		t.Fatalf("note %s", note)
 	}
 }
@@ -150,6 +184,25 @@ func TestVerifyKeepsHandwrittenWhenNoLockfile(t *testing.T) {
 	}
 }
 
+func TestVerifyUsesNarrowTemplate(t *testing.T) {
+	dir := t.TempDir()
+	writeFixture(t, dir, "scripts/test.mjs", "process.exit(process.argv[2] === 'src/a.test.js' ? 0 : 1)\n")
+	writeFixture(t, dir, "src/a.test.js", "")
+	writeFixture(t, dir, ".green-slice.yml", "test: node -e \"process.exit(1)\"\nnarrow: \"node scripts/test.mjs {files}\"\ntimeout_seconds: 30\n")
+	stdout, stderr, code := Execute(Options{
+		Root:  dir,
+		Slice: "narrow template",
+		Files: []string{"src/a.test.js"},
+		JSON:  true,
+	})
+	if code != 0 {
+		t.Fatalf("code %d\n%s\n%s", code, stdout, stderr)
+	}
+	if !strings.Contains(stdout, "scripts/test.mjs") || !strings.Contains(stdout, "configured narrow template") {
+		t.Fatalf("stdout %s", stdout)
+	}
+}
+
 func writeFixture(t *testing.T, dir, name, body string) {
 	t.Helper()
 	path := filepath.Join(dir, name)
@@ -170,7 +223,7 @@ func TestNarrowKeepsHandwrittenWhenDetectHasNoDefault(t *testing.T) {
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	got, note := narrow(dir, `node -e "process.exit(0)"`, true, detect.Result{Vitest: true}, []string{"src/a.test.js"})
+	got, note := narrow(dir, `node -e "process.exit(0)"`, true, detect.Result{Vitest: true}, []string{"src/a.test.js"}, "")
 	if got != `node -e "process.exit(0)"` {
 		t.Fatalf("got %q note %s", got, note)
 	}

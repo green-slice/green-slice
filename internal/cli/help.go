@@ -79,9 +79,10 @@ Usage:
 Flags:
   --slice TEXT          Required. One sentence for this step. If the text starts
                         with -, write --slice=-text
-  --files A,B           Comma-separated files. Appended when the command is pytest,
-                        or its last path segment is pytest. jest / vitest switch to
-                        the local binary only when it already exists under
+  --files A,B           Comma-separated files. If .green-slice.yml has narrow with
+                        {files}, that template runs. Else: appended when the command
+                        is pytest, or its last path segment is pytest. jest / vitest
+                        switch to the local binary only when it already exists under
                         node_modules/.bin. npx is not used. A hand-written test that
                         differs from the detected default is not replaced. Otherwise
                         the default test runs, and notes say so
