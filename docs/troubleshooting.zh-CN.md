@@ -69,4 +69,4 @@
 ## 接下来看哪里
 
 - 真实的 `pass`/`fail` 回执和 hook 拒绝：[docs/week-3.md](week-3.md) 与 [docs/week-5.md](week-5.md)（中文台账）。
-- 日用中收集的改进候选：[#27](https://github.com/jinchezuo/green-slice/issues/27)（`.venv` 脏路径噪音）。
+- 日用摩擦里已有代码修复的：[#27](https://github.com/jinchezuo/green-slice/issues/27)（`.venv` 脏路径噪音——detect 会提示；回执仍如实列出路径）。

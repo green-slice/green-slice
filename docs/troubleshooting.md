@@ -69,4 +69,4 @@ A fresh `pass` (or fresh `unverified`) receipt with a matching workspace prints 
 ## Where to go next
 
 - Real `pass`/`fail` receipts and hook rejections: [docs/week-3.md](week-3.md) and [docs/week-5.md](week-5.md) (Chinese journals).
-- Improvement candidate collected during daily use: [#27](https://github.com/jinchezuo/green-slice/issues/27) (`.venv` dirty-path noise).
+- Daily-use friction that already has a code fix: [#27](https://github.com/jinchezuo/green-slice/issues/27) (`.venv` dirty-path noise — detect warns; receipts still list the paths).
