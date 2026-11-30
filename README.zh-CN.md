@@ -2,11 +2,13 @@
 
 # green-slice（小步验收）
 
+[![CI](https://github.com/green-slice/green-slice/actions/workflows/ci.yml/badge.svg)](https://github.com/green-slice/green-slice/actions/workflows/ci.yml)
+
 给正在用 Cursor 写项目的程序员用的一套短方法论，加上可安装的 Skill 和 Cursor 插件。
 
 它要解决的不是「让模型多写一段代码」，而是减少返工：一次只推进一小步，并且必须用项目里真实存在的测试和检查命令验收。Skill 和规则负责让模型按这个节奏工作；Cursor 插件通过 MCP 调用同一个命令行工具做验收；可选的 Git hook 在提交前再挡一层。所有入口共用同一个 CLI，回执格式也只有这一种。本项目不提供 Claude Code 或 Codex 的专用集成。
 
-默认全程本机，只处理当前仓库，代码不会被上传。一个人在 MacBook Air M5 上可以做完第一版。
+默认全程本机，只处理当前仓库，代码不会被上传。一个人用一台普通笔记本就能构建和使用。
 
 ## 为什么做
 
@@ -61,15 +63,23 @@
 
 ## 安装
 
-需要 Go 1.22 或更新的版本。在本仓库根目录编译：
+需要 Go 1.22 或更新的版本。安装最新发布版：
+
+```bash
+go install github.com/green-slice/green-slice/cmd/green-slice@latest
+```
+
+二进制会落在 `$(go env GOPATH)/bin`（设置了 `GOBIN` 则在 `GOBIN`）；把该目录放进 `PATH`。
+
+如果想从检出的源码编译，在本仓库根目录运行：
 
 ```bash
 go build -o green-slice ./cmd/green-slice
 ```
 
-把生成的 `green-slice` 放到 `PATH` 里，后面的命令就可以直接写 `green-slice`。这一版用源码编译，不附带预编译二进制。
+把生成的 `green-slice` 放到 `PATH` 里，后面的命令就可以直接写 `green-slice`。不附带预编译二进制，两种方式都是本机编译。
 
-平台支持：macOS 与 Linux。Windows 暂不支持（进程组超时依赖 Unix 系统调用）。面向用户的 CLI、hook、MCP、Skill 和 Cursor 规则文案已是英文。中文文档与 week 留档仍是中文。[#20](https://github.com/jinchezuo/green-slice/issues/20) 覆盖了这项工作。
+平台支持：macOS 与 Linux。Windows 暂不支持（进程组超时依赖 Unix 系统调用）。面向用户的 CLI、hook、MCP、Skill 和 Cursor 规则文案已是英文。中文文档与 week 留档仍是中文。[#20](https://github.com/green-slice/green-slice/issues/20) 覆盖了这项工作。
 
 三个可以直接跑的示例在 [docs/examples.zh-CN.md](docs/examples.zh-CN.md)。常见问题——命令探测、环境性测试失败时怎么读 `fail` 回执、`--files` 缩窄的边界、`.venv` 脏路径噪音、hook 拒绝——收在 [docs/troubleshooting.zh-CN.md](docs/troubleshooting.zh-CN.md)。
 
@@ -335,7 +345,7 @@ green-slice/
 
 **第一周：引擎和写法。** 写清方法论文档与回执格式；完成 CLI 的 `detect` / `verify` / `receipt`；用若干假仓库做自测。详见 [docs/week-1.md](docs/week-1.md)。
 
-**第二周：装进日常工具。** 先处理复测 issue [#2](https://github.com/jinchezuo/green-slice/issues/2) 里会破坏手写优先和不联网承诺的问题，再完成 `init`、可选 Git hook，以及 Cursor 插件（Skill、规则、MCP）。详见 [docs/week-2.md](docs/week-2.md)。
+**第二周：装进日常工具。** 先处理复测 issue [#2](https://github.com/green-slice/green-slice/issues/2) 里会破坏手写优先和不联网承诺的问题，再完成 `init`、可选 Git hook，以及 Cursor 插件（Skill、规则、MCP）。详见 [docs/week-2.md](docs/week-2.md)。
 
 **第三周：用真项目打磨。** 先补上内容哈希，堵住验收后改同一文件仍能提交的洞，详见 [docs/week-3.md](docs/week-3.md)。其余仍是在自己的真实 Node / Python 仓库里跑，专门处理命令探测错误、单文件测试缩窄失败、超时，以及 Git hook 误拦或漏拦，并补齐失败时的说明质量。
 
