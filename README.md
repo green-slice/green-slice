@@ -2,11 +2,13 @@ English | [简体中文](README.zh-CN.md)
 
 # green-slice (small-step acceptance)
 
+[![CI](https://github.com/green-slice/green-slice/actions/workflows/ci.yml/badge.svg)](https://github.com/green-slice/green-slice/actions/workflows/ci.yml)
+
 A short methodology for programmers building projects with Cursor, plus an installable Skill and Cursor plugin.
 
 The problem it tackles is not "make the model write more code" — it is reducing rework: advance one small step at a time, and every step must be verified with test and check commands that actually exist in the project. The Skill and rules keep the model working at this cadence; the Cursor plugin calls the same command-line tool over MCP to verify; an optional Git hook adds one more gate before commits. Every entry point shares one CLI, and there is exactly one receipt format. This project does not provide dedicated integrations for Claude Code or Codex.
 
-Everything runs locally by default, scoped to the current repository; your code is never uploaded. One person on a MacBook Air M5 can build the first version.
+Everything runs locally by default, scoped to the current repository; your code is never uploaded. A single developer on an ordinary laptop can build and use it.
 
 ## Why
 
@@ -61,15 +63,23 @@ When the result is `fail`, the step is not done.
 
 ## Installation
 
-Requires Go 1.22 or newer. Build from the root of this repository:
+Requires Go 1.22 or newer. Install the latest release with:
+
+```bash
+go install github.com/green-slice/green-slice/cmd/green-slice@latest
+```
+
+The binary lands in `$(go env GOPATH)/bin` (or `GOBIN` if set); put that directory on your `PATH`.
+
+To build from a checkout instead, run from the root of this repository:
 
 ```bash
 go build -o green-slice ./cmd/green-slice
 ```
 
-Put the resulting `green-slice` on your `PATH` so later commands can call it directly. This version is built from source; no prebuilt binaries are shipped.
+Put the resulting `green-slice` on your `PATH` so later commands can call it directly. No prebuilt binaries are shipped; both paths compile locally.
 
-Platform support: macOS and Linux. Windows is not supported yet (process-group timeouts rely on Unix syscalls). User-facing CLI, hook, MCP, Skill, and Cursor rule text is English. Chinese docs and week journals stay Chinese. [#20](https://github.com/jinchezuo/green-slice/issues/20) covered this work.
+Platform support: macOS and Linux. Windows is not supported yet (process-group timeouts rely on Unix syscalls). User-facing CLI, hook, MCP, Skill, and Cursor rule text is English. Chinese docs and week journals stay Chinese. [#20](https://github.com/green-slice/green-slice/issues/20) covered this work.
 
 Three runnable examples live in [docs/examples.md](docs/examples.md). Common questions — command detection, reading a `fail` receipt on environmental test failures, `--files` narrowing limits, `.venv` dirty-path noise, and hook rejections — are collected in [docs/troubleshooting.md](docs/troubleshooting.md).
 
@@ -335,7 +345,7 @@ green-slice/
 
 **Week 1: the engine and the write-up.** Settle the methodology document and receipt format; deliver the CLI's `detect` / `verify` / `receipt`; self-test against several fake repositories. Details in [docs/week-1.md](docs/week-1.md) (Chinese).
 
-**Week 2: into the everyday tools.** First fix the issues from re-test issue [#2](https://github.com/jinchezuo/green-slice/issues/2) that would break hand-written-command priority and the offline promise, then deliver `init`, the optional Git hook, and the Cursor plugin (Skill, rules, MCP). Details in [docs/week-2.md](docs/week-2.md) (Chinese).
+**Week 2: into the everyday tools.** First fix the issues from re-test issue [#2](https://github.com/green-slice/green-slice/issues/2) that would break hand-written-command priority and the offline promise, then deliver `init`, the optional Git hook, and the Cursor plugin (Skill, rules, MCP). Details in [docs/week-2.md](docs/week-2.md) (Chinese).
 
 **Week 3: polish on real projects.** First add the content hash, closing the hole where editing the same file after verification could still be committed — see [docs/week-3.md](docs/week-3.md) (Chinese). The rest is running against your own real Node / Python repositories, specifically handling wrong command detection, failed single-file test narrowing, timeouts, and Git hook false blocks or misses, and improving the quality of failure explanations.
 
