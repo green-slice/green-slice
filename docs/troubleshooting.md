@@ -45,6 +45,7 @@ When narrowing is not possible, the full command still runs, so acceptance stays
 - This is correct behavior — untracked files are real changes — but noisy. See [#27](https://github.com/jinchezuo/green-slice/issues/27).
 - **Python ≥ 3.13** writes a `.venv/.gitignore` containing `*` automatically, so git ignores the whole directory and the problem disappears. Older Python or some `uv` versions do not create that file.
 - Fix: add `.venv/` (or your environment directory) to the repository's `.gitignore`. green-slice does not silently exclude untracked directories, because that would hide real untracked files from the receipt.
+- `detect` (and therefore `verify` notes copied from detection) warns when `.venv/`, `venv/`, or `node_modules/` is present and not ignored: `Found unignored .venv/ in the work tree. Add it to .gitignore…`
 
 Note that `.green-slice/` itself is always excluded from dirty paths, so writing the receipt never counts itself.
 

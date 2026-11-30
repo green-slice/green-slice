@@ -87,6 +87,7 @@ func Scan(root string) Result {
 	if res.Language == "unknown" && res.DefaultTest == "" && !node.present && !py.present {
 		res.Notes = append(res.Notes, "Could not recognize a Node or Python project.")
 	}
+	res.Notes = append(res.Notes, envNoiseNotes(root)...)
 	return res
 }
 

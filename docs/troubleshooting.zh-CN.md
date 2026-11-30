@@ -45,6 +45,7 @@
 - 这是正确行为——未跟踪文件就是真实改动——只是很吵。见 [#27](https://github.com/jinchezuo/green-slice/issues/27)。
 - **Python ≥ 3.13** 会自动写一个内容为 `*` 的 `.venv/.gitignore`，git 于是忽略整个目录，问题消失。较老的 Python 或部分 `uv` 版本不会生成这个文件。
 - 处理：把 `.venv/`（或你的环境目录）加进仓库的 `.gitignore`。green-slice 不会悄悄排除未跟踪目录，因为那会把真实的未跟踪文件从回执里藏掉。
+- `detect`（以及 `verify` 从探测抄来的备注）会在 `.venv/`、`venv/` 或 `node_modules/` 存在且未被忽略时提示：`Found unignored .venv/ in the work tree. Add it to .gitignore…`
 
 另外，`.green-slice/` 本身永远不进脏路径，所以写回执不会把自己算进去。
 
