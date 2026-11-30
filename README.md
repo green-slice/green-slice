@@ -353,4 +353,4 @@ From week three on, keep several receipts and short notes from your own projects
 
 ## License
 
-MIT is suggested, consistent with common Cursor plugins and command-line tools.
+green-slice is released under the [MIT License](LICENSE), consistent with common Cursor plugins and command-line tools.

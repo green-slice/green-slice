@@ -353,4 +353,4 @@ green-slice/
 
 ## 许可
 
-建议使用 MIT，与常见的 Cursor 插件和命令行工具一致。
+green-slice 采用 [MIT 许可证](LICENSE)，与常见的 Cursor 插件和命令行工具一致。
