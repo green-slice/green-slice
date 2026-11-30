@@ -32,6 +32,7 @@
 | 2026-11-29 23:24 | 同上 | `verify --slice "只验收 crypto 源码" --files test/crypto.test.ts` | `pass`，退出码 0 | 451 毫秒。不依赖 `dist`。 |
 | 2026-11-29 23:47 | 同上 | `verify --slice "只验收 bundle 体积" --files test/bundle.test.ts` | `pass`，退出码 0 | 457 毫秒。同一条 vitest 缩窄。脏路径只有 `.green-slice.yml`。 |
 | 2026-11-29 23:47 | 同上 | 这份 `pass` 回执上跑 `hook pre-commit` | 退出码 0 | 文案是回执仍然有效，允许提交。没有推送。 |
+| 2026-11-30 17:36 | [jinchezuo/dsh-interpret](https://github.com/jinchezuo/dsh-interpret) `2f0ac54` | 本地写上 `narrow: "node --test {files}"`，再 `verify --slice "only accept the text test with narrow template" --files test/text.test.mjs` | `pass`，退出码 0 | 命令是 `node --test test/text.test.mjs`，117 毫秒。备注是 Narrowed with the configured narrow template。浅克隆，没有推送。 |
 
 `detect` 写出 `test: pnpm test`，语言 `node`，包管理器 `pnpm`。`verify` 跑的就是 `pnpm test`，15954 毫秒，退出码 0。当时的脏路径只有这次探测写出的 `.green-slice.yml`。随后 `hook pre-commit` 退出码 0：回执是新鲜的 `pass`，允许提交。
 
@@ -276,6 +277,47 @@ utils 那次的回执（`repo_root` 和 `content_hash` 用占位，命令里的�
 
 `git diff` 为空。远端 ohash 没有新提交。
 
+## 用 narrow 模板再验 dsh-interpret
+
+2026-11-30 17:36（香港）。main 已合并 [#40](https://github.com/jinchezuo/green-slice/pull/40)（`1479e1c`）。浅克隆仍在 `2f0ac54`。仓库里的 `scripts/test.mjs` 会自己扫 `test/*.test.mjs`，不读命令行文件参数，所以本地配置写成：
+
+```yaml
+test: pnpm test
+narrow: "node --test {files}"
+```
+
+这和脚本最终调用的 `node --test …` 一致，没有改 dsh-interpret 源码，也没有推送。`verify --files test/text.test.mjs` 退出码 0。回执（`repo_root` / `content_hash` 占位）：
+
+```json
+{
+  "schema_version": 2,
+  "slice": "only accept the text test with narrow template",
+  "repo_root": "<dsh-interpret>",
+  "created_at": "2026-11-30T09:36:16Z",
+  "git_head": "2f0ac54d2265bb179daae6294c549db168b2d3ad",
+  "files_changed": [
+    { "path": ".green-slice.yml", "action": "added" }
+  ],
+  "content_hash": "<64位十六进制>",
+  "commands": [
+    {
+      "cmd": "node --test test/text.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "duration_ms": 117,
+      "timed_out": false
+    }
+  ],
+  "result": "pass",
+  "unverified_reason": null,
+  "notes": [
+    "Narrowed with the configured narrow template."
+  ]
+}
+```
+
+同一仓库上，合并前 `--files` 只能退回全量 `pnpm test`（约 14 秒）。这次缩窄后 117 毫秒。[#24](https://github.com/jinchezuo/green-slice/issues/24) 要的真实仓库验证有了这一条。
+
 ## 还没碰到
 
 探测把测试命令认错、回执或 hook 文案看不懂。收尾这两轮也没有碰到。
@@ -284,8 +326,8 @@ utils 那次的回执（`repo_root` 和 `content_hash` 用占位，命令里的�
 
 第五周用四个浅克隆看日用，都没有往那些仓库推送：`dsh-interpret` `2f0ac54`、Click `08b803c`、itsdangerous `672971d`、ohash `764b0a3`。
 
-必测场景都有真实回执：`pass`、`fail`、没有回执时 hook 拒绝、验收后改内容 hook 拒绝、`fail` 回执 hook 拒绝、pytest 单文件缩窄、vitest 单文件缩窄、验收后再验一轮。
+必测场景都有真实回执：`pass`、`fail`、没有回执时 hook 拒绝、验收后改内容 hook 拒绝、`fail` 回执 hook 拒绝、pytest 单文件缩窄、vitest 单文件缩窄、验收后再验一轮，以及后来的 `narrow` 模板缩窄。
 
-留下的改进候选是 [#24](https://github.com/jinchezuo/green-slice/issues/24)（Node 自定义 test 脚本不按 `--files` 缩窄，现在是安全回退）和 [#27](https://github.com/jinchezuo/green-slice/issues/27)（未忽略的 `.venv` 把脏路径撑爆）。ohash 缺 `dist` 导致的失败与 Click 分页器同类，只留在台账里。
+[#24](https://github.com/jinchezuo/green-slice/issues/24) 已由 [#40](https://github.com/jinchezuo/green-slice/pull/40) 落地，并在 dsh-interpret 上用 `narrow: "node --test {files}"` 跑通。留下的改进候选是 [#27](https://github.com/jinchezuo/green-slice/issues/27)（未忽略的 `.venv` 把脏路径撑爆）。ohash 缺 `dist` 导致的失败与 Click 分页器同类，只留在台账里。
 
 ohash 本地构建之后，hash、serialize、crypto、bundle，再加上这份回执上的 hook，连续五轮没有新摩擦。按 [#17](https://github.com/jinchezuo/green-slice/issues/17) 的停止条件，日用试跑可以收在这里。
