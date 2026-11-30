@@ -7,7 +7,7 @@ Usage:
 
 Commands:
   detect     Detect test and lint commands and write .green-slice.yml
-  verify     Run test and write a receipt
+  verify     Run test (and optionally lint) and write a receipt
   receipt    Print the latest receipt
   init       Write the fallback rule and optionally install a Git hook
   hook       For pre-commit: check the latest receipt
@@ -52,8 +52,8 @@ Flags:
              allow_full_build are always kept.
 
 Detection only reads files in the repo. It does not use the network or install
-dependencies. verify runs test only. lint is written to the config and not run
-in this version.
+dependencies. verify runs test by default. Pass --lint to run the configured
+lint as well.
 
 Success:
   green-slice detect
@@ -74,7 +74,7 @@ Next:
 const verifyHelp = `green-slice verify — run the test from .green-slice.yml and write a receipt
 
 Usage:
-  green-slice verify --slice TEXT [--files A,B] [--allow-unverified]
+  green-slice verify --slice TEXT [--files A,B] [--lint] [--allow-unverified]
 
 Flags:
   --slice TEXT          Required. One sentence for this step. If the text starts
@@ -86,11 +86,16 @@ Flags:
                         node_modules/.bin. npx is not used. A hand-written test that
                         differs from the detected default is not replaced. Otherwise
                         the default test runs, and notes say so
+  --lint                Also run the configured lint after test. Both commands go
+                        into the receipt. Default verify still runs test only
   --allow-unverified    The result stays unverified, but the exit code is 0
 
 Success:
   green-slice verify --slice "add rate limiting to the login endpoint"
   # exit 0 when tests pass. The receipt result is pass
+
+  green-slice verify --slice "add rate limiting to the login endpoint" --lint
+  # exit 0 when test and lint both exit 0. The receipt lists both commands
 
   green-slice --json --timeout 30 verify --slice "add rate limiting to the login endpoint" --allow-unverified
   # stdout is a receipt matching schemas/receipt.schema.json
@@ -107,6 +112,10 @@ Failure:
   # exit 2 when there is no test command. The result is unverified and
   # unverified_reason is no_test_command.
   # Next: add a test, or pass --allow-unverified
+
+  green-slice verify --slice "check style" --lint
+  # exit 2 when there is no lint command.
+  # Next: run detect, or set lint in .green-slice.yml
 
 The receipt is .green-slice/receipt.json. Truncated command output is
 .green-slice/logs/latest.log.
@@ -194,7 +203,8 @@ Usage:
 Reads JSON-RPC from stdin. Each message is one line of JSON, with no newline inside it.
 The reader still accepts the older Content-Length framing.
 The only tools are detect, verify, and receipt. They call the same CLI logic and do not run a separate test suite.
-verify requires slice. Each command times out after 60 seconds unless configured otherwise.
+verify requires slice. Optional lint runs the configured lint after test.
+Each command times out after 60 seconds unless configured otherwise.
 
 Success:
   green-slice mcp

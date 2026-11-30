@@ -135,6 +135,41 @@ func TestPythonEmpty(t *testing.T) {
 	}
 }
 
+func TestVerifyLint(t *testing.T) {
+	dir := t.TempDir()
+	body := "test: node -e \"process.exit(0)\"\nlint: node -e \"process.exit(0)\"\ntimeout_seconds: 30\n"
+	if err := os.WriteFile(filepath.Join(dir, ".green-slice.yml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stdout, stderr, code := run(t, dir, "--json", "verify", "--slice", "lint pass", "--lint")
+	if code != 0 {
+		t.Fatalf("verify %d\n%s\n%s", code, stdout, stderr)
+	}
+	rec := decode(t, stdout)
+	if rec["result"] != "pass" {
+		t.Fatalf("%#v", rec["result"])
+	}
+	cmds := rec["commands"].([]any)
+	if len(cmds) != 2 {
+		t.Fatalf("commands %#v", cmds)
+	}
+	validate(t, []byte(stdout))
+
+	body = "test: node -e \"process.exit(0)\"\nlint: node -e \"process.exit(1)\"\ntimeout_seconds: 30\n"
+	if err := os.WriteFile(filepath.Join(dir, ".green-slice.yml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stdout, stderr, code = run(t, dir, "--json", "verify", "--slice", "lint fail", "--lint")
+	if code != 1 {
+		t.Fatalf("verify %d\n%s\n%s", code, stdout, stderr)
+	}
+	rec = decode(t, stdout)
+	if rec["result"] != "fail" {
+		t.Fatalf("%#v", rec["result"])
+	}
+	validate(t, []byte(stdout))
+}
+
 func TestTimeoutKillsCommand(t *testing.T) {
 	dir := t.TempDir()
 	marker := "GREEN_SLICE_TIMEOUT_MARKER"

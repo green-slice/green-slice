@@ -104,12 +104,13 @@ func tools() []map[string]any {
 		},
 		{
 			"name":        "verify",
-			"description": "Run the configured test and write a receipt. Does not run lint. On failure, do not widen the scope.",
+			"description": "Run the configured test and write a receipt. Pass lint=true to also run lint. On failure, do not widen the scope.",
 			"inputSchema": objectSchema(map[string]any{
 				"slice":            map[string]any{"type": "string", "description": "One sentence for this step"},
 				"cwd":              cwd,
 				"files":            map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Files to try narrowing to"},
 				"timeout":          map[string]any{"type": "integer", "description": "Per-command timeout in seconds. Default 60"},
+				"lint":             map[string]any{"type": "boolean", "description": "When true, also run the configured lint after test"},
 				"allow_unverified": map[string]any{"type": "boolean", "description": "Treat unverified as tool success"},
 			}, []string{"slice"}),
 		},
@@ -178,6 +179,7 @@ func toolVerify(raw json.RawMessage) (any, *rpcError) {
 		Cwd             string   `json:"cwd"`
 		Files           []string `json:"files"`
 		Timeout         int      `json:"timeout"`
+		Lint            bool     `json:"lint"`
 		AllowUnverified bool     `json:"allow_unverified"`
 	}
 	_ = json.Unmarshal(raw, &args)
@@ -188,6 +190,7 @@ func toolVerify(raw json.RawMessage) (any, *rpcError) {
 		Root:            args.Cwd,
 		Slice:           args.Slice,
 		Files:           args.Files,
+		Lint:            args.Lint,
 		AllowUnverified: args.AllowUnverified,
 		JSON:            true,
 	}

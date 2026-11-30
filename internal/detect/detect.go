@@ -169,7 +169,7 @@ func FormatReport(file config.File, res Result) string {
 	} else {
 		b.WriteString("  lint: (none)\n")
 	}
-	b.WriteString("  (verify runs test only)\n")
+	b.WriteString("  (verify runs test by default; pass --lint to run lint)\n")
 	b.WriteString("What else was found\n")
 	extrasTest := others(res.TestCandidates, test)
 	extrasLint := others(res.LintCandidates, lint)

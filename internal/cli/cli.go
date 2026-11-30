@@ -231,6 +231,8 @@ func cmdVerify(g globals, rest []string) int {
 			i += n
 		case a == "--allow-unverified":
 			opts.AllowUnverified = true
+		case a == "--lint":
+			opts.Lint = true
 		case a == "-h" || a == "--help":
 			fmt.Fprint(stdout, verifyHelp)
 			return exitOK

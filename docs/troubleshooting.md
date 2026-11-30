@@ -27,6 +27,10 @@ How to read this from the receipt:
 - The receipt still reports `result: fail` and the command's real `exit_code`. green-slice does not soften an environmental failure into a pass — you decide whether to fix the environment (build, install a missing tool) and re-run `verify`, or treat it as a known environment limitation and record it.
 - Narrowing with `--files` helps isolate whether the failure is in the file you touched or elsewhere in the suite.
 
+## Running lint
+
+By default `verify` still runs only `test`. When `.green-slice.yml` (or detection) has a `lint` command, the receipt notes that it is available. Pass `--lint` (or MCP `lint: true`) to run that command after test. Both commands appear in the receipt; if either exits non-zero, `result` is `fail`. With `--lint` but no lint command, verify exits 2 and writes no receipt — run `detect` or set `lint:` first. Schema stays at version 2: lint is another entry in the existing `commands` array.
+
 ## What `--files` narrowing actually supports
 
 `verify --files <path>` tries to run only the relevant tests instead of the whole suite. It is deliberately conservative:

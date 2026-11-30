@@ -134,6 +134,7 @@ This is the part week one had to deliver, and every other entry point depends on
 
 - `--slice`: the one-sentence intent of this step; required. The receipt's `slice` must not be empty. For text starting with `-`, write `--slice=-text`. The space-separated form must not be followed by a value starting with `-`.
 - `--files`: pick closer tests for specific files (narrow when possible; otherwise run the project's default tests). Separate multiple files with commas.
+- `--lint`: also run the configured `lint` after `test`. Both commands go into the receipt; either non-zero exit makes `result` `fail`. Default verify still runs test only.
 - `--timeout`: per-command timeout, 60 seconds by default, so a fanless laptop is not pegged for long. A global flag; it overrides `timeout_seconds` in the config.
 - `--json`: print the receipt to stdout for the Git hook and MCP to read.
 - `--allow-unverified`: exit with code `0` even when no usable tests exist or a command timed out. The receipt result stays `unverified`; it is never rewritten to `pass`.
@@ -174,7 +175,7 @@ detected:
   lint_candidates: []
 ```
 
-`verify` only runs `test` (or the `narrow` template when `--files` is set and `narrow` contains `{files}`). `lint` is stored in the config so adding check commands later won't change the format; this version does not execute it. The test command actually executed is `test`; only when it is absent does the detected default candidate apply. Makefile `test` / `check` / `lint` targets become the default only when the language's own scripts are missing.
+`verify` runs `test` by default (or the `narrow` template when `--files` is set and `narrow` contains `{files}`). Pass `--lint` to also run the configured `lint` after test; both commands are listed in the receipt, and the result is `fail` if either exits non-zero. Without `--lint`, a note reminds you that lint is available. The test command actually executed is `test`; only when it is absent does the detected default candidate apply. Makefile `test` / `check` / `lint` targets become the default only when the language's own scripts are missing.
 
 The receipt is written to `.green-slice/receipt.json`. Truncated command output goes to `.green-slice/logs/`, not into the receipt. Both paths stay local; the root `.gitignore` already ignores `.green-slice/`.
 

@@ -27,6 +27,10 @@
 - 回执仍然如实写 `result: fail` 和命令真实的 `exit_code`。green-slice 不会把环境性失败软化成 pass——由你决定是修环境（构建、装缺的工具）再跑 `verify`，还是当成已知的环境限制记下来。
 - 用 `--files` 缩窄有助于判断失败到底在你改的文件里，还是在套件别处。
 
+## 跑 lint
+
+`verify` 默认仍然只跑 `test`。配置（或探测）里有 `lint` 时，回执备注会提示可用。加上 `--lint`（或 MCP 的 `lint: true`）会在 test 之后再跑这条命令。两条命令都进回执；任一非零退出则 `result` 为 `fail`。加了 `--lint` 却没有 lint 命令时，退出码 2、不写回执——先 `detect` 或手写 `lint:`。schema 仍是 2：lint 只是既有 `commands` 数组里的又一条。
+
 ## `--files` 缩窄到底支持什么
 
 `verify --files <路径>` 会尽量只跑相关测试，而不是整套。它刻意保守：

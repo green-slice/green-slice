@@ -78,6 +78,75 @@ func TestVerifyUsesHandwrittenCommand(t *testing.T) {
 	}
 }
 
+func TestVerifyLintFlag(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(0)\"\nlint: node -e \"process.exit(0)\"\ntimeout_seconds: 30\nallow_install: false\nallow_full_build: false\n")
+
+	out, errOut := capture(t)
+	code := Main([]string{"--cwd", dir, "--json", "verify", "--slice", "default skips lint"})
+	if code != 0 {
+		t.Fatalf("default %d\n%s\n%s", code, out.String(), errOut.String())
+	}
+	rec, err := receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.Commands) != 1 {
+		t.Fatalf("default commands %+v", rec.Commands)
+	}
+	joined := strings.Join(rec.Notes, "\n")
+	if !strings.Contains(joined, "Pass --lint to run it") {
+		t.Fatalf("notes %#v", rec.Notes)
+	}
+
+	out.Reset()
+	errOut.Reset()
+	code = Main([]string{"--cwd", dir, "--json", "verify", "--slice", "run lint too", "--lint"})
+	if code != 0 {
+		t.Fatalf("lint %d\n%s\n%s", code, out.String(), errOut.String())
+	}
+	rec, err = receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Result != "pass" || len(rec.Commands) != 2 {
+		t.Fatalf("%+v", rec)
+	}
+	if !strings.Contains(rec.Commands[1].Cmd, "process.exit(0)") {
+		t.Fatalf("lint cmd %+v", rec.Commands[1])
+	}
+	joined = strings.Join(rec.Notes, "\n")
+	if !strings.Contains(joined, "Ran lint (") {
+		t.Fatalf("notes %#v", rec.Notes)
+	}
+
+	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(0)\"\nlint: node -e \"process.exit(1)\"\ntimeout_seconds: 30\nallow_install: false\nallow_full_build: false\n")
+	out.Reset()
+	errOut.Reset()
+	code = Main([]string{"--cwd", dir, "--json", "verify", "--slice", "lint fails", "--lint"})
+	if code != 1 {
+		t.Fatalf("lint fail %d\n%s\n%s", code, out.String(), errOut.String())
+	}
+	rec, err = receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Result != "fail" || len(rec.Commands) != 2 {
+		t.Fatalf("%+v", rec)
+	}
+
+	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(0)\"\ntimeout_seconds: 30\nallow_install: false\nallow_full_build: false\n")
+	out.Reset()
+	errOut.Reset()
+	code = Main([]string{"--cwd", dir, "verify", "--slice", "no lint", "--lint"})
+	if code != 2 {
+		t.Fatalf("missing lint %d\n%s\n%s", code, out.String(), errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "No lint command") {
+		t.Fatalf("stderr %s", errOut.String())
+	}
+}
+
 func TestSliceEqualsFormKeepsLeadingDash(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(0)\"\ntimeout_seconds: 30\n")

@@ -24,6 +24,7 @@ type Options struct {
 	Timeout         time.Duration
 	TimeoutSet      bool
 	AllowUnverified bool
+	Lint            bool
 	JSON            bool
 }
 
@@ -73,17 +74,33 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		return "", "Timeout must be positive. Next: use --timeout 60, or set timeout_seconds in .green-slice.yml.\n", 2
 	}
 
+	lintCommand := ""
+	lintSet := false
+	if existed {
+		if value, ok := file.LintValue(); ok {
+			lintCommand = value
+			lintSet = true
+		}
+	}
+	if !lintSet {
+		lintCommand = scan.DefaultLint
+	}
+	if opts.Lint && strings.TrimSpace(lintCommand) == "" {
+		return "", "No lint command. Next: run green-slice detect, or set lint in .green-slice.yml, then pass --lint again.\n", 2
+	}
+
 	var notes []string
 	notes = append(notes, scan.Notes...)
 	if !existed {
 		notes = append(notes, "No .green-slice.yml found. Ran with this detection and did not write a config file. Next: run green-slice detect to save the result.")
 	}
-	if lint, ok := file.LintValue(); ok && lint != "" {
-		notes = append(notes, "Config has lint ("+lint+"). This version of verify runs test only.")
+	if !opts.Lint && strings.TrimSpace(lintCommand) != "" {
+		notes = append(notes, "Config has lint ("+lintCommand+"). Pass --lint to run it.")
 	}
 
 	reason := ""
 	var commands []receipt.Command
+	var logBuf strings.Builder
 	switch {
 	case strings.TrimSpace(command) == "":
 		if scan.Language == "unknown" && !scan.HasNode && !scan.HasPython {
@@ -105,20 +122,17 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 			notes = append(notes, narrowNote)
 		}
 		ran := run.Run(root, runCmd, timeout)
-		if logErr := writeLog(root, runCmd, ran); logErr != nil {
-			return "", fmt.Sprintf("internal error: failed to write the log: %v\n", logErr), 2
-		}
+		appendLog(&logBuf, runCmd, ran)
 		if ran.Truncated {
 			notes = append(notes, "Stdout or stderr was truncated. See .green-slice/logs/latest.log.")
 		}
-		cmd := receipt.Command{
+		commands = append(commands, receipt.Command{
 			Cmd:        runCmd,
 			Cwd:        ".",
 			ExitCode:   ran.ExitCode,
 			DurationMS: durationMS(ran.Duration),
 			TimedOut:   ran.TimedOut,
-		}
-		commands = []receipt.Command{cmd}
+		})
 		switch {
 		case ran.TimedOut:
 			reason = "timeout"
@@ -126,6 +140,40 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		case ran.StartErr != nil:
 			reason = "detect_failed"
 			notes = append(notes, fmt.Sprintf("Could not start command %q: %v. Next: make sure the command exists, or change test in .green-slice.yml.", runCmd, ran.StartErr))
+		}
+	}
+
+	if opts.Lint {
+		ran := run.Run(root, lintCommand, timeout)
+		appendLog(&logBuf, lintCommand, ran)
+		if ran.Truncated {
+			notes = append(notes, "Stdout or stderr was truncated. See .green-slice/logs/latest.log.")
+		}
+		commands = append(commands, receipt.Command{
+			Cmd:        lintCommand,
+			Cwd:        ".",
+			ExitCode:   ran.ExitCode,
+			DurationMS: durationMS(ran.Duration),
+			TimedOut:   ran.TimedOut,
+		})
+		notes = append(notes, "Ran lint ("+lintCommand+").")
+		switch {
+		case ran.TimedOut:
+			if reason == "" {
+				reason = "timeout"
+			}
+			notes = append(notes, fmt.Sprintf("Lint timed out (%s). The child process was killed. Next: raise --timeout, or make this step smaller.", timeout))
+		case ran.StartErr != nil:
+			if reason == "" {
+				reason = "detect_failed"
+			}
+			notes = append(notes, fmt.Sprintf("Could not start lint %q: %v. Next: make sure the command exists, or change lint in .green-slice.yml.", lintCommand, ran.StartErr))
+		}
+	}
+
+	if logBuf.Len() > 0 {
+		if logErr := writeLogFile(root, logBuf.String()); logErr != nil {
+			return "", fmt.Sprintf("internal error: failed to write the log: %v\n", logErr), 2
 		}
 	}
 
@@ -143,7 +191,7 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 	if reason != "" {
 		result = "unverified"
 		reasonPtr = &reason
-	} else if len(commands) > 0 && (commands[0].ExitCode == nil || *commands[0].ExitCode != 0) {
+	} else if anyCommandFailed(commands) {
 		result = "fail"
 	}
 
@@ -286,14 +334,16 @@ func joinQuoted(files []string) string {
 	return strings.Join(parts, " ")
 }
 
-func writeLog(root, command string, ran run.Output) error {
-	var b strings.Builder
-	fmt.Fprintf(&b, "$ %s\n", command)
+func appendLog(b *strings.Builder, command string, ran run.Output) {
+	if b.Len() > 0 {
+		b.WriteByte('\n')
+	}
+	fmt.Fprintf(b, "$ %s\n", command)
 	if ran.TimedOut {
 		b.WriteString("timed_out: true\n")
 	}
 	if ran.StartErr != nil {
-		fmt.Fprintf(&b, "start_error: %v\n", ran.StartErr)
+		fmt.Fprintf(b, "start_error: %v\n", ran.StartErr)
 	}
 	b.WriteString("--- stdout ---\n")
 	b.Write(ran.Stdout)
@@ -305,11 +355,23 @@ func writeLog(root, command string, ran run.Output) error {
 	if len(ran.Stderr) > 0 && !bytesHasNL(ran.Stderr) {
 		b.WriteByte('\n')
 	}
+}
+
+func writeLogFile(root, body string) error {
 	path := config.LogPath(root)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(b.String()), 0o644)
+	return os.WriteFile(path, []byte(body), 0o644)
+}
+
+func anyCommandFailed(commands []receipt.Command) bool {
+	for _, c := range commands {
+		if c.ExitCode == nil || *c.ExitCode != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func bytesHasNL(b []byte) bool {

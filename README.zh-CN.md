@@ -134,6 +134,7 @@ Cursor 插件（Skill + 规则 + MCP）     可选 Git hook（pre-commit）
 
 - `--slice`：这一小步的一句话意图，必填。回执的 `slice` 不能是空字符串。文本以 `-` 开头时写成 `--slice=-文本`。空格后面不能再跟一个以 `-` 开头的参数。
 - `--files`：只针对某些文件选择更贴近的测试（能缩小就缩小，不能缩小就跑项目默认测试）。多个文件用逗号分隔。
+- `--lint`：在 `test` 之后再跑配置里的 `lint`。两条命令都进回执；任一非零退出则 `result` 为 `fail`。默认 verify 仍只跑 test。
 - `--timeout`：单条命令超时时间，默认 60 秒，避免在无风扇的笔记本上长时间占满机器。全局参数，会覆盖配置里的 `timeout_seconds`。
 - `--json`：把回执打到标准输出，方便 Git hook 和 MCP 读取。
 - `--allow-unverified`：在没有可用测试或超时时仍以退出码 `0` 结束。回执结果仍是 `unverified`，不会改写成 `pass`。
@@ -174,7 +175,7 @@ detected:
   lint_candidates: []
 ```
 
-`verify` 只运行 `test`（有 `--files` 且 `narrow` 含 `{files}` 时改用该模板）。`lint` 写在配置里，避免以后加检查命令时改格式，这一版不执行它。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
+`verify` 默认只运行 `test`（有 `--files` 且 `narrow` 含 `{files}` 时改用该模板）。加上 `--lint` 会在 test 之后再跑配置里的 `lint`；两条命令都写入回执，任一非零退出则结果为 `fail`。不加 `--lint` 时备注会提醒有 lint 可用。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
 
 回执写到 `.green-slice/receipt.json`。命令输出截断后写到 `.green-slice/logs/`，不放进回执。这两个路径都应留在本地，根目录 `.gitignore` 已忽略 `.green-slice/`。
 
