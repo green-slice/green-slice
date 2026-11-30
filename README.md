@@ -175,7 +175,7 @@ detected:
   lint_candidates: []
 ```
 
-`verify` runs `test` by default (or the `narrow` template when `--files` is set and `narrow` contains `{files}`). Pass `--lint` to also run the configured `lint` after test; both commands are listed in the receipt, and the result is `fail` if either exits non-zero. Without `--lint`, a note reminds you that lint is available. The test command actually executed is `test`; only when it is absent does the detected default candidate apply. Makefile `test` / `check` / `lint` targets become the default only when the language's own scripts are missing.
+`verify` runs `test` by default (or the `narrow` template when `--files` is set and `narrow` contains `{files}`). Pass `--lint` to also run the configured `lint` after test; both commands are listed in the receipt, and the result is `fail` if either exits non-zero. Without `--lint`, a note reminds you that lint is available. When `allow_install: true`, verify may run the package manager's install first if dependencies look missing (`node_modules` absent, or no local Python venv for poetry/uv); when `allow_full_build: true`, it may run the Node `build` script before test. Both actions are recorded in `commands` and `notes`. Defaults stay false — no network install or full build. The test command actually executed is `test`; only when it is absent does the detected default candidate apply. Makefile `test` / `check` / `lint` targets become the default only when the language's own scripts are missing.
 
 The receipt is written to `.green-slice/receipt.json`. Truncated command output goes to `.green-slice/logs/`, not into the receipt. Both paths stay local; the root `.gitignore` already ignores `.green-slice/`.
 
@@ -243,7 +243,7 @@ Detection must be predictable, its results written to `.green-slice.yml`, and hu
 - Read only files already in the repository; never access the network to "guess" the ecosystem.
 - When several commands are found, write them all into the candidate list, pick the narrower and more common one by default, and list the rest in `detect` output.
 - `test` and `lint` hard-coded by the user in the config always beat auto-detection.
-- Never run installs or full builds automatically. When dependencies need installing, only note it in the receipt's `notes`; the user or the model runs it explicitly.
+- Never run installs or full builds unless the config explicitly sets `allow_install: true` or `allow_full_build: true`. When those stay false (the default), missing dependencies are only noted; the user or the model runs install/build by hand.
 
 **Node**
 
@@ -258,7 +258,7 @@ Detection must be predictable, its results written to `.green-slice.yml`, and hu
 - Read `pyproject.toml`, `pytest.ini`, `setup.cfg`, `tox.ini`.
 - If pytest appears in config or dependencies, default to `pytest`. When an executable `.venv/bin/pytest` or `venv/bin/pytest` already exists, use that local file — do not switch to `uv run` or `poetry run`, which would install dependencies. Without a local file, still write `pytest` and note that no install was performed. Only Unix `bin/pytest` is recognized, not Windows virtualenv `Scripts\pytest.exe`. `verify --files` appends file paths to `pytest` and to those two local paths.
 - If `pyproject.toml` scripts or the Makefile already define `test` / `lint` / `check`, prefer the project's own entry points.
-- `uv.lock`, `poetry.lock`, and `Pipfile.lock` are recognized only to note the environment in the receipt; `poetry install` is never run automatically.
+- `uv.lock`, `poetry.lock`, and `Pipfile.lock` are recognized to note the environment in the receipt. `poetry install` / `uv sync` run during verify only when `allow_install: true` and no local `.venv`/`venv` is present.
 
 **Makefile (may supplement either language)**
 
@@ -271,7 +271,7 @@ When detection fails, `verify` results in `unverified` with reason `detect_faile
 Built for solo development on fanless machines like a MacBook Air: "finishes" comes before "covers everything".
 
 - Per-command timeout defaults to 60 seconds. A timeout is recorded as `unverified` (`timeout`) and the child processes are killed — one verification must not keep the fan spinning.
-- No full builds, Docker image builds, or whole-repo compilation unless the user explicitly allows them in the config.
+- No full builds, Docker image builds, or whole-repo compilation unless the user sets `allow_full_build: true`. When that is true and `package.json` has a `build` script, verify runs the package-manager build before test and records it in the receipt.
 - Stdout and stderr are truncated into sidecar logs; the receipt itself keeps only the command, exit code, and duration, so files don't balloon.
 - Git hook and MCP calls must both set timeouts, and failure messages must name the exact command and its exit code.
 
@@ -281,7 +281,7 @@ Built for solo development on fanless machines like a MacBook Air: "finishes" co
 - Only files relevant to detection and verification in the current repository are read, plus git workspace status. No browsers, mail, chats, or photo libraries.
 - Receipts stay local. `.green-slice/` should be git-ignored by default so machine-specific absolute paths are never committed.
 - Secrets and `.env` contents are never written into receipts.
-- Detected "install" or "publish" scripts are never executed outside the sandbox. The verification command whitelist is the config.
+- Detected "install" or "publish" scripts are never executed unless the matching allow_* policy is true. The verification command whitelist is the config, plus the gated install/build steps above.
 
 ## First-version scope
 

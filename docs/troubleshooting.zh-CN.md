@@ -19,13 +19,22 @@
 `fail` 回执表示测试命令以非零码退出。这不一定是你这次改动引入的回归——有时是环境没备齐。两个真实例子：
 
 - **Click 的分页器测试。** 全量 `pytest` 跑完是 2604 通过、24 失败，全部在 `tests/test_utils/test_echo_via_pager.py`。失败来自分页器环境，不是探测或缩窄错误。没有因此改 green-slice。
-- **ohash 缺 `dist`。** 浅克隆没有构建产物。`src/hash.ts` 从包名 `ohash/crypto` 导入，`package.json` 把它指到 `./dist`，所以 `hash` 和 `serialize` 测试报 `Cannot find package 'ohash/crypto'`。本机 `pnpm build` 之后，同一条缩窄命令就通过了。
+- **ohash 缺 `dist`。** 浅克隆没有构建产物。`src/hash.ts` 从包名 `ohash/crypto` 导入，`package.json` 把它指到 `./dist`，所以 `hash` 和 `serialize` 测试报 `Cannot find package 'ohash/crypto'`。本机 `pnpm build` 之后，同一条缩窄命令就通过了。在 `.green-slice.yml` 里设 `allow_full_build: true` 后，verify 会在 test 前跑包管理器的 build 并记进回执——这条可选策略下不必再手记那次构建。
 
 怎么从回执读这件事：
 
 - 失败细节**不在**回执的 `notes` 里，而在测试日志 `.green-slice/logs/latest.log`。`notes` 只放探测/缩窄的备注。
 - 回执仍然如实写 `result: fail` 和命令真实的 `exit_code`。green-slice 不会把环境性失败软化成 pass——由你决定是修环境（构建、装缺的工具）再跑 `verify`，还是当成已知的环境限制记下来。
 - 用 `--files` 缩窄有助于判断失败到底在你改的文件里，还是在套件别处。
+
+## 安装与构建策略
+
+`allow_install` 和 `allow_full_build` 默认 false。verify 不会臆造包管理器。`allow_install: true` 时：
+
+- Node（`npm` / `pnpm` / `yarn` / `bun`）：只有缺少 `node_modules/` 才跑 `{pm} install`。
+- Python 的 `poetry` / `uv`：只有既没有 `.venv/` 也没有 `venv/` 时才跑 `poetry install` 或 `uv sync`。
+
+`allow_full_build: true` 且 `package.json` 有 `build` 脚本时，verify 在 test 前跑 `{pm} run build`（或 `yarn build` / `bun run build`）。两步都进 `commands` 并写备注。schema 仍是 2。打开这些开关可能为安装联网——这正是显式 opt-in 的含义。
 
 ## 跑 lint
 

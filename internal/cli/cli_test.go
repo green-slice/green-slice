@@ -78,6 +78,86 @@ func TestVerifyUsesHandwrittenCommand(t *testing.T) {
 	}
 }
 
+func TestVerifyAllowFullBuildAndInstall(t *testing.T) {
+	dir := t.TempDir()
+	bin := t.TempDir()
+	stub := "#!/bin/sh\n" +
+		"if [ \"$1\" = install ]; then mkdir -p node_modules && exit 0; fi\n" +
+		"if [ \"$1\" = run ] && [ \"$2\" = build ]; then node -e \"require('fs').writeFileSync('built','1')\" && exit 0; fi\n" +
+		"exit 1\n"
+	if err := os.WriteFile(filepath.Join(bin, "pnpm"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	write(t, dir, "package.json", `{"scripts":{"build":"node -e \"require('fs').writeFileSync('built','1')\"","test":"node -e \"process.exit(0)\""}}`)
+	write(t, dir, "pnpm-lock.yaml", "lockfileVersion: '9.0'\n")
+	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(require('fs').existsSync('built')?0:1)\"\ntimeout_seconds: 30\nallow_install: false\nallow_full_build: true\ndetected:\n  language: node\n  package_manager: pnpm\n  test_candidates: []\n  lint_candidates: []\n")
+	if err := os.Mkdir(filepath.Join(dir, "node_modules"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	out, errOut := capture(t)
+	code := Main([]string{"--cwd", dir, "--json", "verify", "--slice", "build then test"})
+	if code != 0 {
+		t.Fatalf("build %d\n%s\n%s", code, out.String(), errOut.String())
+	}
+	rec, err := receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Result != "pass" || len(rec.Commands) != 2 {
+		t.Fatalf("%+v", rec)
+	}
+	if rec.Commands[0].Cmd != "pnpm run build" {
+		t.Fatalf("first cmd %+v", rec.Commands[0])
+	}
+	joined := strings.Join(rec.Notes, "\n")
+	if !strings.Contains(joined, "Ran build (pnpm run build) because allow_full_build is true.") {
+		t.Fatalf("notes %#v", rec.Notes)
+	}
+
+	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(0)\"\ntimeout_seconds: 30\nallow_install: true\nallow_full_build: false\ndetected:\n  language: node\n  package_manager: pnpm\n  test_candidates: []\n  lint_candidates: []\n")
+	out.Reset()
+	errOut.Reset()
+	code = Main([]string{"--cwd", dir, "--json", "verify", "--slice", "skip install"})
+	if code != 0 {
+		t.Fatalf("install skip %d\n%s\n%s", code, out.String(), errOut.String())
+	}
+	rec, err = receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.Commands) != 1 {
+		t.Fatalf("commands %+v", rec.Commands)
+	}
+	joined = strings.Join(rec.Notes, "\n")
+	if !strings.Contains(joined, "node_modules already present, skipped install") {
+		t.Fatalf("notes %#v", rec.Notes)
+	}
+
+	if err := os.RemoveAll(filepath.Join(dir, "node_modules")); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errOut.Reset()
+	code = Main([]string{"--cwd", dir, "--json", "verify", "--slice", "run install"})
+	if code != 0 {
+		t.Fatalf("install %d\n%s\n%s", code, out.String(), errOut.String())
+	}
+	rec, err = receipt.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.Commands) != 2 || rec.Commands[0].Cmd != "pnpm install" {
+		t.Fatalf("commands %+v", rec.Commands)
+	}
+	joined = strings.Join(rec.Notes, "\n")
+	if !strings.Contains(joined, "Ran install (pnpm install) because allow_install is true.") {
+		t.Fatalf("notes %#v", rec.Notes)
+	}
+}
+
 func TestVerifyLintFlag(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, ".green-slice.yml", "test: node -e \"process.exit(0)\"\nlint: node -e \"process.exit(0)\"\ntimeout_seconds: 30\nallow_install: false\nallow_full_build: false\n")
