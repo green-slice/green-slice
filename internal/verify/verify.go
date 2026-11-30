@@ -101,6 +101,20 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 	reason := ""
 	var commands []receipt.Command
 	var logBuf strings.Builder
+
+	if installCmd, skip := installPlan(root, file, existed, scan); skip != "" {
+		notes = append(notes, skip)
+	} else if installCmd != "" {
+		commands = append(commands, recordRun(root, installCmd, timeout, &logBuf, &notes, &reason, "install"))
+		notes = append(notes, "Ran install ("+installCmd+") because allow_install is true.")
+	}
+	if buildCmd, skip := buildPlan(root, file, existed, scan); skip != "" {
+		notes = append(notes, skip)
+	} else if buildCmd != "" {
+		commands = append(commands, recordRun(root, buildCmd, timeout, &logBuf, &notes, &reason, "build"))
+		notes = append(notes, "Ran build ("+buildCmd+") because allow_full_build is true.")
+	}
+
 	switch {
 	case strings.TrimSpace(command) == "":
 		if scan.Language == "unknown" && !scan.HasNode && !scan.HasPython {
@@ -121,54 +135,12 @@ func Execute(opts Options) (stdout, stderr string, code int) {
 		if narrowNote != "" {
 			notes = append(notes, narrowNote)
 		}
-		ran := run.Run(root, runCmd, timeout)
-		appendLog(&logBuf, runCmd, ran)
-		if ran.Truncated {
-			notes = append(notes, "Stdout or stderr was truncated. See .green-slice/logs/latest.log.")
-		}
-		commands = append(commands, receipt.Command{
-			Cmd:        runCmd,
-			Cwd:        ".",
-			ExitCode:   ran.ExitCode,
-			DurationMS: durationMS(ran.Duration),
-			TimedOut:   ran.TimedOut,
-		})
-		switch {
-		case ran.TimedOut:
-			reason = "timeout"
-			notes = append(notes, fmt.Sprintf("Command timed out (%s). The child process was killed. Next: raise --timeout, or make this step smaller.", timeout))
-		case ran.StartErr != nil:
-			reason = "detect_failed"
-			notes = append(notes, fmt.Sprintf("Could not start command %q: %v. Next: make sure the command exists, or change test in .green-slice.yml.", runCmd, ran.StartErr))
-		}
+		commands = append(commands, recordRun(root, runCmd, timeout, &logBuf, &notes, &reason, "test"))
 	}
 
 	if opts.Lint {
-		ran := run.Run(root, lintCommand, timeout)
-		appendLog(&logBuf, lintCommand, ran)
-		if ran.Truncated {
-			notes = append(notes, "Stdout or stderr was truncated. See .green-slice/logs/latest.log.")
-		}
-		commands = append(commands, receipt.Command{
-			Cmd:        lintCommand,
-			Cwd:        ".",
-			ExitCode:   ran.ExitCode,
-			DurationMS: durationMS(ran.Duration),
-			TimedOut:   ran.TimedOut,
-		})
+		commands = append(commands, recordRun(root, lintCommand, timeout, &logBuf, &notes, &reason, "lint"))
 		notes = append(notes, "Ran lint ("+lintCommand+").")
-		switch {
-		case ran.TimedOut:
-			if reason == "" {
-				reason = "timeout"
-			}
-			notes = append(notes, fmt.Sprintf("Lint timed out (%s). The child process was killed. Next: raise --timeout, or make this step smaller.", timeout))
-		case ran.StartErr != nil:
-			if reason == "" {
-				reason = "detect_failed"
-			}
-			notes = append(notes, fmt.Sprintf("Could not start lint %q: %v. Next: make sure the command exists, or change lint in .green-slice.yml.", lintCommand, ran.StartErr))
-		}
 	}
 
 	if logBuf.Len() > 0 {
@@ -332,6 +304,40 @@ func joinQuoted(files []string) string {
 		}
 	}
 	return strings.Join(parts, " ")
+}
+
+func recordRun(root, command string, timeout time.Duration, logBuf *strings.Builder, notes *[]string, reason *string, label string) receipt.Command {
+	ran := run.Run(root, command, timeout)
+	appendLog(logBuf, command, ran)
+	if ran.Truncated {
+		*notes = append(*notes, "Stdout or stderr was truncated. See .green-slice/logs/latest.log.")
+	}
+	cmd := receipt.Command{
+		Cmd:        command,
+		Cwd:        ".",
+		ExitCode:   ran.ExitCode,
+		DurationMS: durationMS(ran.Duration),
+		TimedOut:   ran.TimedOut,
+	}
+	switch {
+	case ran.TimedOut:
+		if *reason == "" {
+			*reason = "timeout"
+		}
+		title := label
+		if label == "test" {
+			title = "Command"
+		} else if len(label) > 0 {
+			title = strings.ToUpper(label[:1]) + label[1:]
+		}
+		*notes = append(*notes, fmt.Sprintf("%s timed out (%s). The child process was killed. Next: raise --timeout, or make this step smaller.", title, timeout))
+	case ran.StartErr != nil:
+		if *reason == "" {
+			*reason = "detect_failed"
+		}
+		*notes = append(*notes, fmt.Sprintf("Could not start %s %q: %v. Next: make sure the command exists, or change the config.", label, command, ran.StartErr))
+	}
+	return cmd
 }
 
 func appendLog(b *strings.Builder, command string, ran run.Output) {

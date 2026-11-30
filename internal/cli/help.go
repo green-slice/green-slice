@@ -53,7 +53,8 @@ Flags:
 
 Detection only reads files in the repo. It does not use the network or install
 dependencies. verify runs test by default. Pass --lint to run the configured
-lint as well.
+lint as well. allow_install / allow_full_build stay false unless you change them;
+verify runs those gated steps only when they are true.
 
 Success:
   green-slice detect

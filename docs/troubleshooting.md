@@ -19,13 +19,22 @@ If detection looks wrong, edit `.green-slice.yml` directly. The receipt records 
 A `fail` receipt means the test command exited non-zero. That is not always a regression in your change — sometimes the environment is incomplete. Two real cases:
 
 - **Click pager tests.** A full `pytest` run finished with 2604 passed and 24 failed, all in `tests/test_utils/test_echo_via_pager.py`. The failures come from the pager environment, not from detection or narrowing. green-slice was not changed because of them.
-- **ohash missing `dist`.** A shallow clone has no build output. `src/hash.ts` imports from the package name `ohash/crypto`, which `package.json` maps to `./dist`, so `hash` and `serialize` tests fail with `Cannot find package 'ohash/crypto'`. After a local `pnpm build`, the same narrowed command passes.
+- **ohash missing `dist`.** A shallow clone has no build output. `src/hash.ts` imports from the package name `ohash/crypto`, which `package.json` maps to `./dist`, so `hash` and `serialize` tests fail with `Cannot find package 'ohash/crypto'`. After a local `pnpm build`, the same narrowed command passes. With `allow_full_build: true` in `.green-slice.yml`, verify runs the package-manager build before test and records it in the receipt — you no longer have to remember the hand build for that opt-in.
 
 How to read this from the receipt:
 
 - The failure detail is **not** in the receipt `notes`; it is in the test log at `.green-slice/logs/latest.log`. `notes` only carries detection/narrowing remarks.
 - The receipt still reports `result: fail` and the command's real `exit_code`. green-slice does not soften an environmental failure into a pass — you decide whether to fix the environment (build, install a missing tool) and re-run `verify`, or treat it as a known environment limitation and record it.
 - Narrowing with `--files` helps isolate whether the failure is in the file you touched or elsewhere in the suite.
+
+## Install and build policies
+
+`allow_install` and `allow_full_build` default to false. verify never invents a package manager. When `allow_install: true`:
+
+- Node (`npm` / `pnpm` / `yarn` / `bun`): runs `{pm} install` only if `node_modules/` is missing.
+- Python `poetry` / `uv`: runs `poetry install` or `uv sync` only if neither `.venv/` nor `venv/` exists.
+
+When `allow_full_build: true` and `package.json` has a `build` script, verify runs `{pm} run build` (or `yarn build` / `bun run build`) before test. Both steps are listed in `commands` and noted. Schema stays at 2. Turning these on may use the network for installs — that is the point of the explicit opt-in.
 
 ## Running lint
 

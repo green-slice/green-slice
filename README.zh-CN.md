@@ -175,7 +175,7 @@ detected:
   lint_candidates: []
 ```
 
-`verify` 默认只运行 `test`（有 `--files` 且 `narrow` 含 `{files}` 时改用该模板）。加上 `--lint` 会在 test 之后再跑配置里的 `lint`；两条命令都写入回执，任一非零退出则结果为 `fail`。不加 `--lint` 时备注会提醒有 lint 可用。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
+`verify` 默认只运行 `test`（有 `--files` 且 `narrow` 含 `{files}` 时改用该模板）。加上 `--lint` 会在 test 之后再跑配置里的 `lint`；两条命令都写入回执，任一非零退出则结果为 `fail`。不加 `--lint` 时备注会提醒有 lint 可用。当 `allow_install: true` 时，若依赖看起来缺失（没有 `node_modules`，或 poetry/uv 下没有本地 venv），verify 会先跑包管理器的安装；当 `allow_full_build: true` 时，可能在 test 前跑 Node 的 `build` 脚本。这些动作都会记进 `commands` 和 `notes`。默认都是 false——不联网安装、不跑全量构建。实际执行的测试命令是 `test`；它未写时才用探测到的默认候选。Makefile 的 `test` / `check` / `lint` 只在该语言自己的脚本缺失时成为默认。
 
 回执写到 `.green-slice/receipt.json`。命令输出截断后写到 `.green-slice/logs/`，不放进回执。这两个路径都应留在本地，根目录 `.gitignore` 已忽略 `.green-slice/`。
 
@@ -243,7 +243,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 - 只从仓库已有文件读取，不访问网络去「猜」生态。
 - 同时发现多种命令时，写入候选清单，默认选更窄、更常见的一条，并在 `detect` 输出里列出其余选项。
 - 使用者在配置里写死的 `test` 和 `lint` 永远优先于自动探测。
-- 不自动运行安装或全量构建。需要安装依赖时，只在回执 `notes` 里提示，由使用者或模型显式执行。
+- 除非配置显式写了 `allow_install: true` 或 `allow_full_build: true`，否则不自动运行安装或全量构建。这两项默认 false 时，缺依赖只在回执 `notes` 里提示，由使用者或模型手跑安装/构建。
 
 **Node**
 
@@ -258,7 +258,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 - 读取 `pyproject.toml`、`pytest.ini`、`setup.cfg`、`tox.ini`。
 - 若配置或依赖里能看到 pytest，默认 `pytest`。已经有可执行的 `.venv/bin/pytest` 或 `venv/bin/pytest` 时，用这个本地文件，不改成会安装依赖的 `uv run` 或 `poetry run`。没有本地文件时仍写 `pytest`，并在说明里写明没有执行安装。只认 Unix 的 `bin/pytest`，不认 Windows 虚拟环境的 `Scripts\pytest.exe`。`verify --files` 会把文件路径追加到 `pytest` 和这两种本地路径后面。
 - 若 `pyproject.toml` 的 scripts 或 Makefile 里已有 `test` / `lint` / `check`，优先用项目自己的入口。
-- 识别 `uv.lock`、`poetry.lock`、`Pipfile.lock` 只为了在回执里注明环境，不自动执行 `poetry install`。
+- 识别 `uv.lock`、`poetry.lock`、`Pipfile.lock` 以在回执里注明环境。只有 `allow_install: true` 且本地没有 `.venv`/`venv` 时，verify 才会跑 `poetry install` / `uv sync`。
 
 **Makefile（两种语言都可以附加）**
 
@@ -271,7 +271,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 面向一人开发、在 MacBook Air 这类无风扇机器上日常使用，必须把「跑得完」放在「跑得全」前面。
 
 - 单条命令默认超时 60 秒，超时记为 `unverified`（`timeout`），并杀掉子进程，不要让风扇因为一次验收而持续高转。
-- 不跑全量构建、Docker 镜像构建或整仓编译，除非使用者在配置里显式允许。
+- 不跑全量构建、Docker 镜像构建或整仓编译，除非使用者设置 `allow_full_build: true`。为 true 且 `package.json` 有 `build` 脚本时，verify 会在 test 前跑包管理器的 build，并记进回执。
 - 标准输出和错误输出要截断后写入旁路日志，回执本身只保留命令、退出码和耗时，避免文件暴涨。
 - Git hook 和 MCP 调用都必须设置超时，失败信息必须具体到「哪一条命令、退出码是多少」。
 
@@ -281,7 +281,7 @@ Skill 教模型何时启用、如何写三行计划、何时必须调用 `verify
 - 只读取当前仓库里与探测和验收有关的文件，以及 git 工作区状态。不读浏览器、邮件、聊天或相册。
 - 回执写在本地。`.green-slice/` 应默认被 git 忽略，避免把本机绝对路径提交上去。
 - 不把密钥、`.env` 内容写入回执。
-- 不在沙箱外执行探测到的「安装」或「发布」脚本。验收命令白名单以配置为准。
+- 探测到的「安装」或「发布」脚本，除非对应的 allow_* 策略为 true，否则不执行。验收命令白名单以配置为准，外加上面门控的安装/构建步骤。
 
 ## 第一版范围
 
