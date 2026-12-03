@@ -2,7 +2,7 @@
 
 # 排错与常见问题
 
-这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。面向用户的 CLI、hook、MCP、Skill 和 Cursor 规则文案已是英文。中文文档与 week 留档仍是中文；留档引用的是当天跑出来的原文。[#20](https://github.com/jinchezuo/green-slice/issues/20) 覆盖了这项工作。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
+这些是从真实仓库（Click、itsdangerous、ohash、dsh-interpret）上跑 green-slice 提炼出来的实用笔记。面向用户的 CLI、hook、MCP、Skill 和 Cursor 规则文案已是英文。中文文档与 week 留档仍是中文；留档引用的是当天跑出来的原文。[#20](https://github.com/green-slice/green-slice/issues/20) 覆盖了这项工作。方法本身见 [README](../README.zh-CN.md)，可跑的示例见 [docs/examples.zh-CN.md](examples.zh-CN.md)。
 
 ## 探测出来的命令不是我想要的
 
@@ -55,7 +55,7 @@
 
 `files_changed` 覆盖仓库里所有脏路径，包括未跟踪文件。如果目标仓库的 `.gitignore` 没有忽略 `.venv/`，新建的虚拟环境可能给回执（以及内容哈希）加上上千条。
 
-- 这是正确行为——未跟踪文件就是真实改动——只是很吵。见 [#27](https://github.com/jinchezuo/green-slice/issues/27)。
+- 这是正确行为——未跟踪文件就是真实改动——只是很吵。见 [#27](https://github.com/green-slice/green-slice/issues/27)。
 - **Python ≥ 3.13** 会自动写一个内容为 `*` 的 `.venv/.gitignore`，git 于是忽略整个目录，问题消失。较老的 Python 或部分 `uv` 版本不会生成这个文件。
 - 处理：把 `.venv/`（或你的环境目录）加进仓库的 `.gitignore`。green-slice 不会悄悄排除未跟踪目录，因为那会把真实的未跟踪文件从回执里藏掉。
 - `detect`（以及 `verify` 从探测抄来的备注）会在 `.venv/`、`venv/` 或 `node_modules/` 存在且未被忽略时提示：`Found unignored .venv/ in the work tree. Add it to .gitignore…`
@@ -82,4 +82,4 @@
 ## 接下来看哪里
 
 - 真实的 `pass`/`fail` 回执和 hook 拒绝：[docs/week-3.md](week-3.md) 与 [docs/week-5.md](week-5.md)（中文台账）。
-- 日用摩擦里已有代码修复的：[#27](https://github.com/jinchezuo/green-slice/issues/27)（`.venv` 脏路径噪音——detect 会提示；回执仍如实列出路径）。
+- 日用摩擦里已有代码修复的：[#27](https://github.com/green-slice/green-slice/issues/27)（`.venv` 脏路径噪音——detect 会提示；回执仍如实列出路径）。

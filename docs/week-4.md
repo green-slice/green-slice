@@ -2,7 +2,7 @@
 
 # 第四周：让别人装得上
 
-目标是把安装方式、对比演示和公开示例补齐，让别人拿到仓库就能跑。这一周三步分别落在 [#10](https://github.com/jinchezuo/green-slice/pull/10)、[#11](https://github.com/jinchezuo/green-slice/pull/11)、[#13](https://github.com/jinchezuo/green-slice/pull/13)，叠在一起从下往上合并。
+目标是把安装方式、对比演示和公开示例补齐，让别人拿到仓库就能跑。这一周三步分别落在 [#10](https://github.com/green-slice/green-slice/pull/10)、[#11](https://github.com/green-slice/green-slice/pull/11)、[#13](https://github.com/green-slice/green-slice/pull/13)，叠在一起从下往上合并。
 
 ## 第一步：写明用 Go 1.22 从源码编译
 

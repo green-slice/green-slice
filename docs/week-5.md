@@ -2,7 +2,7 @@
 
 # 第五周：真实项目日用台账
 
-对应 [#17](https://github.com/jinchezuo/green-slice/issues/17)。Click 只是试跑。这一页只记真实发生的 `detect`、`verify` 和 hook，不补写没跑过的回执。
+对应 [#17](https://github.com/green-slice/green-slice/issues/17)。Click 只是试跑。这一页只记真实发生的 `detect`、`verify` 和 hook，不补写没跑过的回执。
 
 ## 记法
 
@@ -33,7 +33,7 @@
 | 2026-11-29 23:47 | 同上 | `verify --slice "只验收 bundle 体积" --files test/bundle.test.ts` | `pass`，退出码 0 | 457 毫秒。同一条 vitest 缩窄。脏路径只有 `.green-slice.yml`。 |
 | 2026-11-29 23:47 | 同上 | 这份 `pass` 回执上跑 `hook pre-commit` | 退出码 0 | 文案是回执仍然有效，允许提交。没有推送。 |
 | 2026-11-30 17:36 | [jinchezuo/dsh-interpret](https://github.com/jinchezuo/dsh-interpret) `2f0ac54` | 本地写上 `narrow: "node --test {files}"`，再 `verify --slice "only accept the text test with narrow template" --files test/text.test.mjs` | `pass`，退出码 0 | 命令是 `node --test test/text.test.mjs`，117 毫秒。备注是 Narrowed with the configured narrow template。浅克隆，没有推送。 |
-| 2026-11-30 17:57 | [pallets/itsdangerous](https://github.com/pallets/itsdangerous) `672971d` | main 已合 [#42](https://github.com/jinchezuo/green-slice/pull/42) 后，对未忽略的 `.venv/` 跑 `detect`，再 `verify --files tests/test_itsdangerous/test_signer.py` | `pass`，退出码 0 | detect 备注提示 unignored `.venv/`。回执 `files_changed` 1034 条（1033 条 `.venv/`），命令 `.venv/bin/pytest …`，241 毫秒。浅克隆，没有推送。 |
+| 2026-11-30 17:57 | [pallets/itsdangerous](https://github.com/pallets/itsdangerous) `672971d` | main 已合 [#42](https://github.com/green-slice/green-slice/pull/42) 后，对未忽略的 `.venv/` 跑 `detect`，再 `verify --files tests/test_itsdangerous/test_signer.py` | `pass`，退出码 0 | detect 备注提示 unignored `.venv/`。回执 `files_changed` 1034 条（1033 条 `.venv/`），命令 `.venv/bin/pytest …`，241 毫秒。浅克隆，没有推送。 |
 
 `detect` 写出 `test: pnpm test`，语言 `node`，包管理器 `pnpm`。`verify` 跑的就是 `pnpm test`，15954 毫秒，退出码 0。当时的脏路径只有这次探测写出的 `.green-slice.yml`。随后 `hook pre-commit` 退出码 0：回执是新鲜的 `pass`，允许提交。
 
@@ -280,7 +280,7 @@ utils 那次的回执（`repo_root` 和 `content_hash` 用占位，命令里的�
 
 ## 用 narrow 模板再验 dsh-interpret
 
-2026-11-30 17:36（香港）。main 已合并 [#40](https://github.com/jinchezuo/green-slice/pull/40)（`1479e1c`）。浅克隆仍在 `2f0ac54`。仓库里的 `scripts/test.mjs` 会自己扫 `test/*.test.mjs`，不读命令行文件参数，所以本地配置写成：
+2026-11-30 17:36（香港）。main 已合并 [#40](https://github.com/green-slice/green-slice/pull/40)（`1479e1c`）。浅克隆仍在 `2f0ac54`。仓库里的 `scripts/test.mjs` 会自己扫 `test/*.test.mjs`，不读命令行文件参数，所以本地配置写成：
 
 ```yaml
 test: pnpm test
@@ -317,11 +317,11 @@ narrow: "node --test {files}"
 }
 ```
 
-同一仓库上，合并前 `--files` 只能退回全量 `pnpm test`（约 14 秒）。这次缩窄后 117 毫秒。[#24](https://github.com/jinchezuo/green-slice/issues/24) 要的真实仓库验证有了这一条。
+同一仓库上，合并前 `--files` 只能退回全量 `pnpm test`（约 14 秒）。这次缩窄后 117 毫秒。[#24](https://github.com/green-slice/green-slice/issues/24) 要的真实仓库验证有了这一条。
 
 ## 用 detect 提示再验 itsdangerous 的 .venv 噪音
 
-2026-11-30 17:57（香港）。main 已合并 [#42](https://github.com/jinchezuo/green-slice/pull/42)（`d41bfa0`）。浅克隆仍在 `672971d`。仓库 `.gitignore` 不忽略 `.venv/`，本机 Python 3.12 的 `.venv` 也没有内层 `.gitignore`。`git status --porcelain -uall` 共 1036 行，其中 1033 行在 `.venv/` 下。
+2026-11-30 17:57（香港）。main 已合并 [#42](https://github.com/green-slice/green-slice/pull/42)（`d41bfa0`）。浅克隆仍在 `672971d`。仓库 `.gitignore` 不忽略 `.venv/`，本机 Python 3.12 的 `.venv` 也没有内层 `.gitignore`。`git status --porcelain -uall` 共 1036 行，其中 1033 行在 `.venv/` 下。
 
 `detect` 退出码 0。备注原文包括：
 
@@ -362,7 +362,7 @@ Found unignored .venv/ in the work tree. Add it to .gitignore so receipts do not
 }
 ```
 
-`files_changed` 实际 1034 条（1033 条 `.venv/`，外加 `.green-slice.yml`）。回执没有把环境目录藏掉，只是 detect 给出了提示。[#27](https://github.com/jinchezuo/green-slice/issues/27) 要的真实仓库验证有了这一条。没有往 itsdangerous 推送。
+`files_changed` 实际 1034 条（1033 条 `.venv/`，外加 `.green-slice.yml`）。回执没有把环境目录藏掉，只是 detect 给出了提示。[#27](https://github.com/green-slice/green-slice/issues/27) 要的真实仓库验证有了这一条。没有往 itsdangerous 推送。
 
 ## 还没碰到
 
@@ -374,6 +374,6 @@ Found unignored .venv/ in the work tree. Add it to .gitignore so receipts do not
 
 必测场景都有真实回执：`pass`、`fail`、没有回执时 hook 拒绝、验收后改内容 hook 拒绝、`fail` 回执 hook 拒绝、pytest 单文件缩窄、vitest 单文件缩窄、验收后再验一轮、`narrow` 模板缩窄，以及未忽略 `.venv/` 时的 detect 提示。
 
-[#24](https://github.com/jinchezuo/green-slice/issues/24) 已由 [#40](https://github.com/jinchezuo/green-slice/pull/40) 落地并在 dsh-interpret 验证。[#27](https://github.com/jinchezuo/green-slice/issues/27) 已由 [#42](https://github.com/jinchezuo/green-slice/pull/42) 落地，并在 itsdangerous 上确认 detect 会提示、回执仍如实列出上千条 `.venv/` 路径。ohash 缺 `dist` 导致的失败与 Click 分页器同类，只留在台账里。
+[#24](https://github.com/green-slice/green-slice/issues/24) 已由 [#40](https://github.com/green-slice/green-slice/pull/40) 落地并在 dsh-interpret 验证。[#27](https://github.com/green-slice/green-slice/issues/27) 已由 [#42](https://github.com/green-slice/green-slice/pull/42) 落地，并在 itsdangerous 上确认 detect 会提示、回执仍如实列出上千条 `.venv/` 路径。ohash 缺 `dist` 导致的失败与 Click 分页器同类，只留在台账里。
 
-ohash 本地构建之后，hash、serialize、crypto、bundle，再加上这份回执上的 hook，连续五轮没有新摩擦。按 [#17](https://github.com/jinchezuo/green-slice/issues/17) 的停止条件，日用试跑可以收在这里。
+ohash 本地构建之后，hash、serialize、crypto、bundle，再加上这份回执上的 hook，连续五轮没有新摩擦。按 [#17](https://github.com/green-slice/green-slice/issues/17) 的停止条件，日用试跑可以收在这里。

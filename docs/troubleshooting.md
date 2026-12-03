@@ -2,7 +2,7 @@ English | [简体中文](troubleshooting.zh-CN.md)
 
 # Troubleshooting and FAQ
 
-Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). User-facing CLI, hook, MCP, Skill, and Cursor rule text is English. Chinese docs and week journals stay Chinese; journals quote the wording from the day they were run. [#20](https://github.com/jinchezuo/green-slice/issues/20) covered this work. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
+Practical notes distilled from running green-slice on real repositories (Click, itsdangerous, ohash, dsh-interpret). User-facing CLI, hook, MCP, Skill, and Cursor rule text is English. Chinese docs and week journals stay Chinese; journals quote the wording from the day they were run. [#20](https://github.com/green-slice/green-slice/issues/20) covered this work. For the method itself, see the [README](../README.md); for runnable examples, see [docs/examples.md](examples.md).
 
 ## Detection picked a command I did not expect
 
@@ -55,7 +55,7 @@ When narrowing is not possible, the full command still runs, so acceptance stays
 
 `files_changed` covers every dirty path in the repository, including untracked files. If the target repository's `.gitignore` does not ignore `.venv/`, a freshly created virtual environment can add a thousand entries to the receipt (and to the content hash).
 
-- This is correct behavior — untracked files are real changes — but noisy. See [#27](https://github.com/jinchezuo/green-slice/issues/27).
+- This is correct behavior — untracked files are real changes — but noisy. See [#27](https://github.com/green-slice/green-slice/issues/27).
 - **Python ≥ 3.13** writes a `.venv/.gitignore` containing `*` automatically, so git ignores the whole directory and the problem disappears. Older Python or some `uv` versions do not create that file.
 - Fix: add `.venv/` (or your environment directory) to the repository's `.gitignore`. green-slice does not silently exclude untracked directories, because that would hide real untracked files from the receipt.
 - `detect` (and therefore `verify` notes copied from detection) warns when `.venv/`, `venv/`, or `node_modules/` is present and not ignored: `Found unignored .venv/ in the work tree. Add it to .gitignore…`
@@ -82,4 +82,4 @@ A fresh `pass` (or fresh `unverified`) receipt with a matching workspace prints 
 ## Where to go next
 
 - Real `pass`/`fail` receipts and hook rejections: [docs/week-3.md](week-3.md) and [docs/week-5.md](week-5.md) (Chinese journals).
-- Daily-use friction that already has a code fix: [#27](https://github.com/jinchezuo/green-slice/issues/27) (`.venv` dirty-path noise — detect warns; receipts still list the paths).
+- Daily-use friction that already has a code fix: [#27](https://github.com/green-slice/green-slice/issues/27) (`.venv` dirty-path noise — detect warns; receipts still list the paths).

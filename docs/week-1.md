@@ -124,7 +124,7 @@ go test ./...
 
 ### 复测账
 
-MacBook 复测确认第一周完成标准已经达到。复测里新发现的问题记在 [#2](https://github.com/jinchezuo/green-slice/issues/2)。后续任何工作开工前先读这张 issue，并按下面的顺序核查，不要直接开始第二周功能：
+MacBook 复测确认第一周完成标准已经达到。复测里新发现的问题记在 [#2](https://github.com/green-slice/green-slice/issues/2)。后续任何工作开工前先读这张 issue，并按下面的顺序核查，不要直接开始第二周功能：
 
 1. 先修问题 1 和问题 2。`--files` 在探测不到默认命令时会覆盖手写 `test`；缩窄后的 `npx jest` / `npx vitest run` 可能联网安装。
 2. 接着处理问题 3 和问题 4。`TestRunSuccess` 的 1 秒超时在本机首跑偶发失败；命令不经 shell，不支持 `&&`、管道、环境变量前缀和 glob，这一点还没写进 README。
